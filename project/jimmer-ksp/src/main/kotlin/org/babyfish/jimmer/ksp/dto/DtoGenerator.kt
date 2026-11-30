@@ -57,7 +57,7 @@ class DtoGenerator private constructor(
 
     private val interfacePropNames = abstractPropNames(ctx, dtoType).let {
         if (polymorphicBranch) {
-            it + root.dtoType.props.map { prop -> prop.name }
+            it + parent!!.dtoType.props.map { prop -> prop.name }
         } else {
             it
         }
