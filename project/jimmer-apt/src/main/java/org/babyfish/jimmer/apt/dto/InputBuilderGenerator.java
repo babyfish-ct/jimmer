@@ -83,7 +83,7 @@ public class InputBuilderGenerator {
     private void addField(AbstractProp prop) {
         TypeName typeName = parentGenerator.getPropTypeName(prop);
         if (isFieldNullable(prop)) {
-            typeName = typeName.box();
+            typeName = DtoGenerator.boxTypeName(typeName);
         }
         FieldSpec.Builder builder = FieldSpec
                 .builder(typeName, prop.getName())

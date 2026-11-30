@@ -1,0 +1,38 @@
+export org.babyfish.jimmer.sql.model.TypeUseBook
+    -> package org.babyfish.jimmer.sql.model.dto
+
+input TypeUseBookInput {
+    title
+    authorNames
+    tags
+    metrics
+    matrix
+    javaxItems
+    pages
+}
+
+TypeUseBookView {
+    title
+    authorNames
+    tags
+    metrics
+    matrix
+    javaxItems
+    pages
+}
+
+dynamic input DynamicTypeUseBookInput {
+    title
+    authorNames?
+    tags
+    metrics
+    pages?
+}
+
+fuzzy input FuzzyTypeUseBookInput {
+    title
+    authorNames
+    tags
+    metrics
+    pages
+}
