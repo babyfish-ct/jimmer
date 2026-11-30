@@ -9,18 +9,17 @@ final class CacheSlots<K, V> {
 
     private final AtomicReferenceArray<Object> values;
 
-    private final Function<K, V> creator;
-
     private final boolean nullable;
 
-    CacheSlots(int slotCount, Function<K, V> creator, boolean nullable) {
+    CacheSlots(int slotCount, boolean nullable) {
         values = new AtomicReferenceArray<>(slotCount);
-        this.creator = creator;
         this.nullable = nullable;
     }
 
+    // ClassValue stores these slots on the key class. Do not retain the creator:
+    // it can reference the cache owner and keep the ClassValue itself alive.
     @SuppressWarnings("unchecked")
-    V get(K key, int slot) {
+    V get(K key, int slot, Function<K, V> creator) {
         Object value = values.get(slot);
         if (value == null) {
             V created = creator.apply(key);
