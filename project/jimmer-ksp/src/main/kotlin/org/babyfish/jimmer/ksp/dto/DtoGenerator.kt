@@ -1222,6 +1222,7 @@ class DtoGenerator private constructor(
         addProperty(
             PropertySpec
                 .builder(prop.name, typeName)
+                .mutable(mutable)
                 .addModifiers(KModifier.ABSTRACT)
                 .apply {
                     if (interfacePropNames.contains(prop.name)) {
