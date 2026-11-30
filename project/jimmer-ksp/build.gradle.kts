@@ -29,5 +29,7 @@ val testJvmTarget = tasks.compileTestKotlin
 tasks.test {
     useJUnit()
     maxHeapSize = "2g"
+    // Embedded KSP retains compiler caches across compilations.
+    forkEvery = 1
     systemProperty("jimmer.test.jvmTarget", testJvmTarget.get())
 }

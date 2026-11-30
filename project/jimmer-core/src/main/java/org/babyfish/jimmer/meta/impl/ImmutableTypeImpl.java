@@ -483,6 +483,24 @@ class ImmutableTypeImpl extends AbstractImmutableTypeImpl implements ImmutableTy
         this.versionProp = versionProp;
     }
 
+    private void validateVersionInheritance() {
+        if (inheritanceRoot == null || inheritanceRoot == this) {
+            return;
+        }
+        ImmutableProp rootVersionProp = inheritanceRoot.getVersionProp();
+        for (ImmutableProp prop : props.values()) {
+            if (prop.isVersion() &&
+                    (rootVersionProp == null || prop.toOriginal() != rootVersionProp.toOriginal())) {
+                throw new ModelException(
+                        "Illegal type \"" + javaClass.getName() +
+                                "\", @Version must be declared or inherited by inheritance root type \"" +
+                                inheritanceRoot.getJavaClass().getName() +
+                                "\"; it cannot be introduced by derived type \"" + javaClass.getName() + "\""
+                );
+            }
+        }
+    }
+
     @Nullable
     @Override
     public LogicalDeletedInfo getDeclaredLogicalDeletedInfo() {
@@ -1362,7 +1380,6 @@ class ImmutableTypeImpl extends AbstractImmutableTypeImpl implements ImmutableTy
                                 "\" which is not entity or mapped super class"
                 );
             }
-            validateNotInheritanceDerivedType("@Version");
             for (ImmutableType superType : superTypes) {
                 if (superType.getVersionProp() != null) {
                     throw new IllegalStateException(
@@ -1598,6 +1615,8 @@ class ImmutableTypeImpl extends AbstractImmutableTypeImpl implements ImmutableTy
                     }
                 }
             }
+
+            type.validateVersionInheritance();
 
             if (logicalDeletedPropName != null) {
                 type.setDeclaredLogicalDeletedInfo(LogicalDeletedInfo.of(type.declaredProps.get(logicalDeletedPropName)));
