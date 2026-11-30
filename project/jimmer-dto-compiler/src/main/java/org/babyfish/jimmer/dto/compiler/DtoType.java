@@ -195,6 +195,16 @@ public class DtoType<T extends BaseType, P extends BaseProp> implements DtoPropT
         return hfps;
     }
 
+    public boolean hasPolymorphicFold() {
+        for (FoldProp<T, P> prop : getFoldProps()) {
+            DtoType<T, P> targetType = prop.getTargetType();
+            if (targetType.getPolymorphism() != null || targetType.hasPolymorphicFold()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Nullable
     public DtoPolymorphism<T, P> getPolymorphism() {
         return polymorphism;

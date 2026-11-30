@@ -297,6 +297,16 @@ public class DtoGenerator {
         for (AbstractProp prop : dtoType.getProps()) {
             addAccessorDeclaration(prop);
         }
+        if (isFoldTarget()) {
+            typeBuilder.addMethod(MethodSpec.methodBuilder("__applyTo")
+                    .addModifiers(Modifier.PUBLIC, Modifier.ABSTRACT)
+                    .addParameter(dtoType.getBaseType().getDraftClassName(), "draft")
+                    .build());
+            typeBuilder.addMethod(MethodSpec.methodBuilder("__entityType")
+                    .addModifiers(Modifier.PUBLIC, Modifier.ABSTRACT)
+                    .returns(Constants.RUNTIME_TYPE_CLASS_NAME)
+                    .build());
+        }
 
         ClassName superInterfaceName = getDtoClassName();
         DtoPolymorphicBranch<ImmutableType, ImmutableProp> defaultBranch = polymorphism.getDefaultBranch();
@@ -592,6 +602,9 @@ public class DtoGenerator {
             addApplyTo();
         } else {
             addApplyToDraft();
+            if (dtoType.hasPolymorphicFold() || isFoldBranch()) {
+                addFoldEntityType();
+            }
             addToEntity(false);
             addToEntity(true);
         }
@@ -787,7 +800,18 @@ public class DtoGenerator {
             }
         }
         for (FoldProp<ImmutableType, ImmutableProp> foldProp : dtoType.getFoldProps()) {
-            addFetcherFields(foldProp.getTargetType(), cb);
+            DtoGenerator foldGenerator = new DtoGenerator(ctx, docMetadata, foldProp.getTargetType(), this, targetSimpleName(foldProp));
+            foldGenerator.addFetcherFields(foldProp.getTargetType(), cb);
+            DtoPolymorphism<ImmutableType, ImmutableProp> polymorphism = foldProp.getTargetType().getPolymorphism();
+            if (polymorphism != null) {
+                for (DtoPolymorphicBranch<ImmutableType, ImmutableProp> branch : polymorphism.getTypeBranches()) {
+                    foldGenerator.addPolymorphicTypeFetcherBranch(
+                            branch,
+                            foldGenerator.createPolymorphicBranch(branch, foldGenerator.getDtoClassName()),
+                            cb
+                    );
+                }
+            }
         }
     }
 
@@ -1604,18 +1628,21 @@ public class DtoGenerator {
         for (AbstractProp abstractProp : dtoType.getProps()) {
             if (abstractProp instanceof FoldProp<?, ?>) {
                 FoldProp<ImmutableType, ImmutableProp> foldProp = asFoldProp(abstractProp);
+                CodeBlock converter = foldProp.getTargetType().getPolymorphism() != null ?
+                        CodeBlock.of("$T.METADATA.getConverter().apply(base)", getPropTypeName(foldProp)) :
+                        CodeBlock.of("new $T(base)", getPropTypeName(foldProp));
                 if (foldProp.getNullGuardProp() != null) {
                     builder.addStatement(
-                            "this.$L = $L.get(base) != null ? new $T(base) : null",
+                            "this.$L = $L.get(base) != null ? $L : null",
                             foldProp.getName(),
                             foldNullGuardAccessorFieldName(foldProp),
-                            getPropTypeName(foldProp)
+                            converter
                     );
                 } else {
                     builder.addStatement(
-                            "this.$L = new $T(base)",
+                            "this.$L = $L",
                             foldProp.getName(),
-                            getPropTypeName(foldProp)
+                            converter
                     );
                 }
                 continue;
@@ -1676,8 +1703,18 @@ public class DtoGenerator {
     private void addApplyToDraft() {
         MethodSpec.Builder builder = MethodSpec
                 .methodBuilder("__applyTo")
-                .addModifiers(Modifier.PRIVATE)
-                .addParameter(dtoType.getBaseType().getDraftClassName(), "__draft");
+                .addModifiers(isFoldBranch() ? Modifier.PUBLIC : Modifier.PRIVATE);
+        if (isFoldBranch()) {
+            builder.addAnnotation(Override.class)
+                    .addParameter(parent.dtoType.getBaseType().getDraftClassName(), "__baseDraft")
+                    .addStatement("$T __draft = ($T)__baseDraft", dtoType.getBaseType().getDraftClassName(), dtoType.getBaseType().getDraftClassName());
+        } else {
+            builder.addParameter(dtoType.getBaseType().getDraftClassName(), "__draft");
+        }
+        DtoProp<ImmutableType, ImmutableProp> discriminatorProp = polymorphicInputDiscriminatorProp();
+        if (isFoldBranch() && isTypedPolymorphicInputBranch() && discriminatorProp != null) {
+            addTypedPolymorphicInputDiscriminatorValidation(builder, discriminatorProp);
+        }
         for (AbstractProp abstractProp : dtoType.getProps()) {
             if (abstractProp instanceof FoldProp<?, ?>) {
                 FoldProp<ImmutableType, ImmutableProp> foldProp = asFoldProp(abstractProp);
@@ -1767,11 +1804,13 @@ public class DtoGenerator {
             if (discriminatorProp != null && isTypedPolymorphicInputBranch()) {
                 addTypedPolymorphicInputDiscriminatorValidation(builder, discriminatorProp);
             }
-            builder.addCode(
-                    "return $T.$L.produce(__draft -> {$>\n",
-                    dtoType.getBaseType().getDraftClassName(),
-                    "$"
-            );
+            if (dtoType.hasPolymorphicFold()) {
+                builder.addCode("return ($T)$T.produce(__entityType(), null, ($T<$T>)__draft -> {$>\n",
+                        dtoType.getBaseType().getClassName(), org.babyfish.jimmer.runtime.Internal.class,
+                        org.babyfish.jimmer.DraftConsumer.class, dtoType.getBaseType().getDraftClassName());
+            } else {
+                builder.addCode("return $T.$L.produce(__draft -> {$>\n", dtoType.getBaseType().getDraftClassName(), "$");
+            }
             builder.addStatement("this.__applyTo(__draft)");
             if (baseIdProp != null) {
                 builder.beginControlFlow("if (id != null)");
@@ -1780,6 +1819,58 @@ public class DtoGenerator {
             }
             builder.addCode("$<});\n");
         }
+        typeBuilder.addMethod(builder.build());
+    }
+
+    private boolean isFoldTarget() {
+        return parent != null && parent.dtoType.getFoldProps().stream().anyMatch(it -> it.getTargetType() == dtoType);
+    }
+
+    private boolean isFoldBranch() {
+        return polymorphicBranch && parent.isFoldTarget();
+    }
+
+    private void addFoldEntityType() {
+        MethodSpec.Builder builder = MethodSpec.methodBuilder("__entityType")
+                .addModifiers(isFoldBranch() ? Modifier.PUBLIC : Modifier.PRIVATE)
+                .returns(Constants.RUNTIME_TYPE_CLASS_NAME);
+        if (isFoldBranch()) {
+            builder.addAnnotation(Override.class);
+        }
+        builder.addStatement("$T type = $T.get($T.class)", Constants.RUNTIME_TYPE_CLASS_NAME,
+                Constants.RUNTIME_TYPE_CLASS_NAME, dtoType.getBaseType().getClassName());
+        DtoProp<ImmutableType, ImmutableProp> discriminatorProp = polymorphicInputDiscriminatorProp();
+        if (isDefaultPolymorphicInputBranch() && discriminatorProp != null) {
+            builder.addStatement("type = null");
+            for (ImmutableType concreteType : knownConcreteTypes(dtoType.getBaseType())) {
+                String value = concreteType.getDiscriminatorValue();
+                if (value == null) {
+                    continue;
+                }
+                builder.beginControlFlow("if ($T.equals(this.$L, $T.get($T.class).getInheritanceInfo().discriminatorValue($S)))",
+                        Constants.OBJECTS_CLASS_NAME, discriminatorProp.getName(), Constants.RUNTIME_TYPE_CLASS_NAME,
+                        polymorphicRootType().getClassName(), value);
+                builder.addStatement("type = $T.get($T.class)", Constants.RUNTIME_TYPE_CLASS_NAME, concreteType.getClassName());
+                builder.endControlFlow();
+            }
+            builder.beginControlFlow("if (type == null)");
+            builder.addStatement("throw new $T($S)", IllegalArgumentException.class, "Unknown discriminator in polymorphic fold");
+            builder.endControlFlow();
+        }
+        for (FoldProp<ImmutableType, ImmutableProp> prop : dtoType.getFoldProps()) {
+            if (prop.getTargetType().getPolymorphism() == null && !prop.getTargetType().hasPolymorphicFold()) {
+                continue;
+            }
+            builder.beginControlFlow("if (this.$L != null)", prop.getName());
+            builder.addStatement("$T candidate = this.$L.__entityType()", Constants.RUNTIME_TYPE_CLASS_NAME, prop.getName());
+            builder.beginControlFlow("if (type.isAssignableFrom(candidate))");
+            builder.addStatement("type = candidate");
+            builder.nextControlFlow("else if (!candidate.isAssignableFrom(type))");
+            builder.addStatement("throw new $T($S)", IllegalArgumentException.class, "Conflicting entity types in polymorphic folds");
+            builder.endControlFlow();
+            builder.endControlFlow();
+        }
+        builder.addStatement("return type");
         typeBuilder.addMethod(builder.build());
     }
 
