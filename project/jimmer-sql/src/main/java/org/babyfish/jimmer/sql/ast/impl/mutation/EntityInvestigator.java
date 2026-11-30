@@ -3,13 +3,19 @@ package org.babyfish.jimmer.sql.ast.impl.mutation;
 import org.babyfish.jimmer.meta.*;
 import org.babyfish.jimmer.runtime.DraftSpi;
 import org.babyfish.jimmer.runtime.ImmutableSpi;
+import org.babyfish.jimmer.sql.ast.impl.AstContext;
+import org.babyfish.jimmer.sql.ast.impl.render.ComparisonPredicates;
+import org.babyfish.jimmer.sql.ast.impl.value.ValueGetter;
 import org.babyfish.jimmer.sql.ast.mutation.QueryReason;
+import org.babyfish.jimmer.sql.ast.tuple.Tuple3;
 import org.babyfish.jimmer.sql.dialect.Dialect;
 import org.babyfish.jimmer.sql.fetcher.Fetcher;
 import org.babyfish.jimmer.sql.fetcher.IdOnlyFetchType;
 import org.babyfish.jimmer.sql.fetcher.impl.FetcherImpl;
 import org.babyfish.jimmer.sql.meta.impl.IdentityIdGenerator;
+import org.babyfish.jimmer.sql.runtime.*;
 
+import java.sql.ResultSet;
 import java.util.*;
 
 class EntityInvestigator {
@@ -152,13 +158,7 @@ class EntityInvestigator {
     private Exception translateOne(DraftSpi entity) {
         PropId idPropId = idProp.getId();
         if (!updatable && !isIdMissed) {
-            List<ImmutableSpi> rows = Rows.findByIds(
-                    ctx,
-                    QueryReason.INVESTIGATE_CONSTRAINT_VIOLATION_ERROR,
-                    idFetcher(),
-                    Collections.singletonList(entity)
-            );
-            if (!rows.isEmpty()) {
+            if (!findExistingIds(Collections.singletonList(entity)).isEmpty()) {
                 return ctx.createConflictId(idProp, entity.__get(idPropId));
             }
         }
@@ -226,18 +226,12 @@ class EntityInvestigator {
     private Exception translateAll() {
         if (!updatable && !isIdMissed) {
             PropId idPropId = idProp.getId();
-            Map<Object, ImmutableSpi> rowMap = Rows.findMapByIds(
-                    ctx,
-                    QueryReason.INVESTIGATE_CONSTRAINT_VIOLATION_ERROR,
-                    idFetcher(),
-                    entities
-            );
+            Set<Object> existingIds = findExistingIds(entities);
             for (ImmutableSpi entity : entities) {
                 Object id = entity.__get(idPropId);
-                if (rowMap.containsKey(id)) {
+                if (!existingIds.add(id)) {
                     return ctx.createConflictId(idProp, id);
                 }
-                rowMap.put(id, entity);
             }
         }
         for (Map.Entry<String, Set<ImmutableProp>> e : keyMatcher.toMap().entrySet()) {
@@ -339,6 +333,56 @@ class EntityInvestigator {
         } else {
             return entity.__get(idPropId).equals(row.__get(idPropId));
         }
+    }
+
+    private Set<Object> findExistingIds(Collection<? extends ImmutableSpi> entities) {
+        ImmutableType tableType = shape.getType();
+        if (tableType.getInheritanceInfo() == null) {
+            return new HashSet<>(Rows.findMapByIds(
+                    ctx,
+                    QueryReason.INVESTIGATE_CONSTRAINT_VIOLATION_ERROR,
+                    idFetcher(),
+                    entities
+            ).keySet());
+        }
+        // Investigate the physical table whose INSERT failed. An entity query can
+        // find a newly inserted JOINED root row even when the child row is absent,
+        // or hide a real root PK conflict behind a subtype discriminator predicate.
+        JSqlClientImplementor sqlClient = ctx.options.getSqlClient();
+        Set<Object> ids = new LinkedHashSet<>();
+        for (ImmutableSpi entity : entities) {
+            ids.add(entity.__get(idProp.getId()));
+        }
+        SqlBuilder builder = new SqlBuilder(new AstContext(sqlClient));
+        builder.sql("select ")
+                .definition(idProp.getStorage(sqlClient.getMetadataStrategy()))
+                .sql(" from ")
+                .sql(tableType.getTableName(sqlClient.getMetadataStrategy()))
+                .sql(" where ");
+        ComparisonPredicates.renderIn(false, ValueGetter.valueGetters(sqlClient, idProp), ids, builder);
+        Tuple3<String, List<Object>, List<Integer>> tuple = builder.build();
+        Reader<?> reader = sqlClient.getReader(idProp);
+        return sqlClient.getExecutor().execute(new Executor.Args<>(
+                sqlClient,
+                ctx.con,
+                tuple.get_1(),
+                tuple.get_2(),
+                tuple.get_3(),
+                ExecutionPurpose.command(QueryReason.INVESTIGATE_CONSTRAINT_VIOLATION_ERROR),
+                ctx.options.getExceptionTranslator(),
+                null,
+                (stmt, args) -> {
+                    Set<Object> existingIds = new HashSet<>();
+                    Reader.Context readerContext = new Reader.Context(null, sqlClient);
+                    try (ResultSet rs = stmt.executeQuery()) {
+                        while (rs.next()) {
+                            readerContext.resetCol();
+                            existingIds.add(reader.read(rs, readerContext));
+                        }
+                    }
+                    return existingIds;
+                }
+        ));
     }
 
     private Fetcher<ImmutableSpi> idFetcher() {
