@@ -32,7 +32,7 @@ buildConfig {
 testing {
     suites {
         withType<JvmTestSuite> {
-            useJUnitJupiter()
+            useJUnitJupiter(libs.versions.junit)
             dependencies {
                 implementation(libs.mapstruct)
                 implementation(libs.javax.validation.api)

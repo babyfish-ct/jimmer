@@ -17,9 +17,15 @@ tasks.withType<Javadoc>().configureEach {
     options.encoding = "UTF-8"
 }
 
-val junitVersion = "5.13.4"
-dependencies {
-    testImplementation(platform("org.junit:junit-bom:$junitVersion"))
-    testImplementation("org.junit.jupiter:junit-jupiter")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+val libs = extensions.getByType<VersionCatalogsExtension>().named("libs")
+val junitBom = libs.findLibrary("junit-bom").get()
+val junitJupiter = libs.findLibrary("junit-jupiter").get()
+val junitPlatformLauncher = libs.findLibrary("junit-platform-launcher").get()
+
+testing.suites.withType<JvmTestSuite>().configureEach {
+    dependencies {
+        implementation(platform(junitBom))
+        implementation(junitJupiter)
+        runtimeOnly(junitPlatformLauncher)
+    }
 }

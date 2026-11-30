@@ -19,6 +19,7 @@ javapoet = "1.13.0"
 javaxValidation = "2.0.1.Final"
 jetbrainsAnnotations = "24.0.0"
 jspecify = "1.0.0"
+junit = "5.13.4"
 kafka = "0.10.0.0"
 kotlinpoet = "2.2.0"
 ksp = "2.1.20-2.0.0"
@@ -85,6 +86,10 @@ javax-validation-api = { group = "javax.validation", name = "validation-api", ve
 
 jetbrains-annotations = { group = "org.jetbrains", name = "annotations", version.ref = "jetbrainsAnnotations" }
 jspecify = { group = "org.jspecify", name = "jspecify", version.ref = "jspecify" }
+
+junit-bom = { group = "org.junit", name = "junit-bom", version.ref = "junit" }
+junit-jupiter = { group = "org.junit.jupiter", name = "junit-jupiter" }
+junit-platform-launcher = { group = "org.junit.platform", name = "junit-platform-launcher" }
 
 kafka-connect-api = { group = "org.apache.kafka", name = "connect-api", version.ref = "kafka" }
 
