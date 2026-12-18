@@ -54,7 +54,12 @@ class SaveReturningUpdateContext implements Dialect.UpdateByValuesContext {
     public Dialect.UpdateByValuesContext appendSource() {
         builder
                 .sql("(values");
-        SaveReturningSql.appendSourceTuples(returning, builder, entities);
+        SaveReturningSql.appendSourceTuples(
+                returning,
+                builder,
+                entities,
+                SaveReturningSql.sourceCastTypes(returning, builder.sqlClient().getDialect())
+        );
         builder
                 .sql(")");
         return this;

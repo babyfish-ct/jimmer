@@ -257,6 +257,21 @@ public interface Dialect extends SqlTypeStrategy {
         return false;
     }
 
+    /**
+     * The SQL type that a parameter of the {@code values} source of
+     * {@link #updateByValues(UpdateByValuesContext)} must be cast to,
+     * or null if the parameter can be used as it is.
+     *
+     * <p>A database may infer the column types of a {@code values} table
+     * from its parameters, so parameters whose type is unknown to the
+     * database must be cast explicitly before they can be assigned to
+     * the columns of the updated table.</p>
+     */
+    @Nullable
+    default String getUpdateByValuesSourceCastType(ValueGetter getter) {
+        return null;
+    }
+
     default boolean isUpdateReturningSupported() {
         return false;
     }
