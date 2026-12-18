@@ -5,6 +5,7 @@ import org.babyfish.jimmer.sql.ast.impl.Ast;
 import org.babyfish.jimmer.sql.ast.impl.ExpressionPrecedences;
 import org.babyfish.jimmer.sql.ast.impl.query.ForUpdate;
 import org.babyfish.jimmer.sql.ast.impl.render.AbstractSqlBuilder;
+import org.babyfish.jimmer.sql.ast.impl.value.ValueGetter;
 import org.babyfish.jimmer.sql.ast.query.LockWait;
 import org.babyfish.jimmer.sql.collection.TypedList;
 import org.babyfish.jimmer.sql.runtime.Reader;
@@ -14,6 +15,7 @@ import org.postgresql.util.PGobject;
 import java.math.BigDecimal;
 import java.sql.*;
 import java.time.*;
+import java.time.temporal.Temporal;
 import java.util.UUID;
 import java.util.function.IntSupplier;
 
@@ -269,6 +271,23 @@ public class PostgresDialect extends DefaultDialect {
     @Override
     public boolean isUpdateByValuesReturningSupported() {
         return true;
+    }
+
+    /**
+     * The PostgreSQL JDBC driver binds date/time parameters without a type,
+     * and a column of a {@code values} table which only contains such parameters
+     * is resolved as {@code text}, which cannot be assigned to a date/time column.
+     * (Issue #1542)
+     */
+    @Override
+    public @Nullable String getUpdateByValuesSourceCastType(ValueGetter getter) {
+        Class<?> sqlType = getter.metadata().getSqlType();
+        if (sqlType == null ||
+                !(java.util.Date.class.isAssignableFrom(sqlType) || Temporal.class.isAssignableFrom(sqlType))) {
+            return null;
+        }
+        String sqlTypeName = getter.metadata().getSqlTypeName();
+        return sqlTypeName != null ? sqlTypeName : sqlType(sqlType);
     }
 
     @Override
