@@ -237,6 +237,7 @@ public class MutableDeleteImpl
             TableUsages tableUsages = visitor.toTableUsages();
             tableUsages.applyUsedStatesTo(astContext);
             tableUsages.allocateAndBindAliases(astContext);
+            visitor.applyJoinedTypeStageTablesTo(astContext);
             return visitor.isJoinedTypeBranchTableRequired(table);
         } finally {
             astContext.popStatement();
