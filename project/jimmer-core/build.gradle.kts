@@ -1,6 +1,5 @@
 plugins {
     `kotlin-publish-convention`
-    `jvm-test-suite`
     alias(libs.plugins.buildconfig)
 }
 
@@ -9,7 +8,18 @@ dependencies {
     api(libs.kotlin.reflect)
     implementation(libs.javax.validation.api)
     implementation(libs.kotlin.stdlib)
-    compileOnly(libs.bundles.jackson)
+
+    testImplementation(projects.jimmerJsonJackson2)
+    testImplementation(projects.jimmerJsonJackson3)
+    testImplementation(projects.jimmerJsonGson)
+    testImplementation(projects.jimmerJsonFastjson2)
+    testImplementation(libs.jackson2.datatype.jsr310)
+    testImplementation(libs.mapstruct)
+    testImplementation(libs.javax.validation.api)
+    testCompileOnly(libs.lombok)
+    testAnnotationProcessor(projects.jimmerApt)
+    testAnnotationProcessor(libs.lombok)
+    testAnnotationProcessor(libs.mapstruct.processor)
 }
 
 tasks.withType<JavaCompile>().configureEach {
