@@ -28,6 +28,6 @@ val testJvmTarget = tasks.compileTestKotlin
 
 tasks.test {
     useJUnit()
-    maxHeapSize = "2g"
+    maxHeapSize = "3g"
     systemProperty("jimmer.test.jvmTarget", testJvmTarget.get())
 }

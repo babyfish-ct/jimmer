@@ -1,6 +1,59 @@
 import java.lang.Deprecated
 import testpkg.Named
 
+ClientFoldView {
+    id
+    name
+    fold(details) {
+        #types {
+            #exhaustive
+            Organization { taxCode }
+            Person { firstName lastName }
+        }
+    }
+}
+
+input ClientFoldInput {
+    id
+    name
+    fold(details) {
+        #types {
+            #exhaustive
+            Organization { taxCode }
+            Person { firstName lastName }
+        }
+    }
+}
+
+ClientNestedFoldView {
+    id
+    fold(summary) {
+        name
+        fold(details)? {
+            #types {
+                #exhaustive
+                Organization { taxCode }
+                Person { firstName lastName }
+            }
+        }
+    }
+}
+
+ClientTwoFoldsView {
+    id
+    fold(first) { #types { #exhaustive Organization { taxCode } Person { firstName } } }
+    fold(second) { #types { #exhaustive Organization { name } Person { lastName } } }
+}
+
+input ClientDefaultFoldInput {
+    id
+    name
+    fold(details) {
+        type
+        #types { Organization { taxCode } default {} }
+    }
+}
+
 @Deprecated
 ClientExhaustiveView {
     id

@@ -57,7 +57,7 @@ class DtoGenerator private constructor(
 
     private val interfacePropNames = abstractPropNames(ctx, dtoType).let {
         if (polymorphicBranch) {
-            it + root.dtoType.props.map { prop -> prop.name }
+            it + parent!!.dtoType.props.map { prop -> prop.name }
         } else {
             it
         }
@@ -557,6 +557,14 @@ class DtoGenerator private constructor(
         for (prop in dtoType.props) {
             typeBuilder.addAccessorDeclaration(prop)
         }
+        if (isFoldTarget) {
+            typeBuilder.addFunction(FunSpec.builder("__applyTo")
+                .addModifiers(KModifier.ABSTRACT)
+                .addParameter("draft", dtoType.baseType.draftClassName).build())
+            typeBuilder.addFunction(FunSpec.builder("__entityType")
+                .addModifiers(KModifier.ABSTRACT)
+                .returns(IMMUTABLE_TYPE_CLASS_NAME).build())
+        }
         val polymorphism = dtoType.polymorphism ?: error("Internal bug: no DTO polymorphism")
         // 先把所有 branch DtoGenerator 构造出来(只 new, 不 generate()),
         // 让 addPolymorphicMetadata 能用 branch 实例算 inner DTO 路径 —
@@ -725,7 +733,8 @@ class DtoGenerator private constructor(
             }
         }
         for (foldProp in sourceDtoType.foldProps) {
-            addFoldFetcherFields(foldProp.targetType, owner)
+            val foldOwner = owner.foldGenerator(foldProp)
+            addFoldFetcherFields(foldProp.targetType, foldOwner)
         }
     }
 
@@ -795,9 +804,17 @@ class DtoGenerator private constructor(
             }
         }
         for (foldProp in dtoType.foldProps) {
-            addFoldFetcherFields(foldProp.targetType, owner)
+            addFoldFetcherFields(foldProp.targetType, owner.foldGenerator(foldProp))
+        }
+        dtoType.polymorphism?.let { polymorphism ->
+            for (branch in polymorphism.typeBranches) {
+                addPolymorphicTypeFetcherBranch(branch, owner.createPolymorphicBranch(branch, owner.getDtoClassName()))
+            }
         }
     }
+
+    private fun foldGenerator(prop: FoldProp<ImmutableType, ImmutableProp>): DtoGenerator =
+        DtoGenerator(ctx, docMetadata, mutable, prop.targetType, null, this, targetSimpleName(prop))
 
     private fun CodeBlock.Builder.addFetcherField(
         prop: DtoProp<ImmutableType, ImmutableProp>,
@@ -1173,6 +1190,7 @@ class DtoGenerator private constructor(
         addProperty(
             PropertySpec
                 .builder(prop.name, typeName)
+                .mutable(mutable)
                 .addModifiers(KModifier.ABSTRACT)
                 .apply {
                     if (interfacePropNames.contains(prop.name)) {
@@ -1299,15 +1317,20 @@ class DtoGenerator private constructor(
                         .apply {
                             if (prop is FoldProp<*, *>) {
                                 val foldProp = prop.asFoldProp()
+                                val converter = if (foldProp.targetType.polymorphism != null) {
+                                    CodeBlock.of("%T.METADATA.converter.apply(base)", propTypeName(foldProp).copy(nullable = false))
+                                } else {
+                                    CodeBlock.of("%T(base)", propTypeName(foldProp).copy(nullable = false))
+                                }
                                 if (foldProp.nullGuardProp != null) {
                                     add(
-                                        "%L.get<%T>(base)?.let { %T(base) }",
+                                        "%L.get<%T>(base)?.let { %L }",
                                         foldNullGuardAccessorFieldName(foldProp),
                                         ANY.copy(nullable = true),
-                                        propTypeName(foldProp).copy(nullable = false)
+                                        converter
                                     )
                                 } else {
-                                    add("%T(base)", propTypeName(foldProp).copy(nullable = false))
+                                    add("%L", converter)
                                 }
                             } else if (prop is DtoProp<*, *>) {
                                 val dtoProp = prop.asDtoProp()
@@ -1370,7 +1393,9 @@ class DtoGenerator private constructor(
                 .addModifiers(KModifier.OVERRIDE)
                 .returns(dtoType.baseType.className)
                 .apply {
-                    if (discriminatorProp !== null && isDefaultPolymorphicInputBranch) {
+                    if (dtoType.hasPolymorphicFold()) {
+                        addPolymorphicFoldToEntityBody(null)
+                    } else if (discriminatorProp !== null && isDefaultPolymorphicInputBranch) {
                         addDefaultPolymorphicInputToEntityBody(discriminatorProp, null)
                     } else {
                         addStatement(
@@ -1445,7 +1470,9 @@ class DtoGenerator private constructor(
                 )
                 .returns(dtoType.baseType.className)
                 .apply {
-                    if (discriminatorProp !== null && isDefaultPolymorphicInputBranch) {
+                    if (dtoType.hasPolymorphicFold()) {
+                        addPolymorphicFoldToEntityBody("block(it)")
+                    } else if (discriminatorProp !== null && isDefaultPolymorphicInputBranch) {
                         addDefaultPolymorphicInputToEntityBody(discriminatorProp, "block(this)")
                     } else {
                         beginControlFlow(
@@ -1497,6 +1524,9 @@ class DtoGenerator private constructor(
 
     private fun addToEntityImpl() {
         addApplyToDraft()
+        if (dtoType.hasPolymorphicFold() || isFoldBranch) {
+            addFoldEntityType()
+        }
         typeBuilder.addFunction(
             FunSpec
                 .builder(if (dtoType.baseType.isEntity) "toEntityImpl" else "toImmutableImpl")
@@ -1512,9 +1542,13 @@ class DtoGenerator private constructor(
         typeBuilder.addFunction(
             FunSpec
                 .builder("__applyTo")
-                .addModifiers(KModifier.INTERNAL)
-                .addParameter("_draft", dtoType.baseType.draftClassName)
+                .addModifiers(if (isFoldBranch) KModifier.OVERRIDE else KModifier.INTERNAL)
+                .addParameter(if (isFoldBranch) "draft" else "_draft",
+                    if (isFoldBranch) parent!!.dtoType.baseType.draftClassName else dtoType.baseType.draftClassName)
                 .apply {
+                    if (isFoldBranch) {
+                        addStatement("val _draft = draft as %T", dtoType.baseType.draftClassName)
+                    }
                     polymorphicInputDiscriminatorProp()
                         ?.takeIf { isTypedPolymorphicInputBranch }
                         ?.let { addTypedPolymorphicInputDiscriminatorValidation(it) }
@@ -1551,6 +1585,65 @@ class DtoGenerator private constructor(
                 }
                 .build()
         )
+    }
+
+    private val isFoldTarget: Boolean
+        get() = parent?.dtoType?.foldProps?.any { it.targetType === dtoType } == true
+
+    private val isFoldBranch: Boolean
+        get() = polymorphicBranch && parent!!.isFoldTarget
+
+    private fun FunSpec.Builder.addPolymorphicFoldToEntityBody(extraStatement: String?) {
+        addCode(CodeBlock.builder().apply {
+            add(
+                "return %T.produce(__entityType(), null, false, %T<%T> {\n",
+                ClassName("org.babyfish.jimmer.runtime", "Internal"),
+                DRAFT_CONSUMER_CLASS_NAME,
+                dtoType.baseType.draftClassName
+            )
+            indent()
+            addStatement("__applyTo(it)")
+            if (extraStatement != null) {
+                addStatement(extraStatement)
+            }
+            unindent()
+            add("}) as %T\n", dtoType.baseType.className)
+        }.build())
+    }
+
+    private fun addFoldEntityType() {
+        typeBuilder.addFunction(FunSpec.builder("__entityType")
+            .addModifiers(if (isFoldBranch) KModifier.OVERRIDE else KModifier.INTERNAL)
+            .returns(IMMUTABLE_TYPE_CLASS_NAME)
+            .apply {
+                val discriminatorProp = polymorphicInputDiscriminatorProp()
+                addStatement("var type = %T.get(%T::class.java)", IMMUTABLE_TYPE_CLASS_NAME, dtoType.baseType.className)
+                if (isDefaultPolymorphicInputBranch && discriminatorProp != null) {
+                    beginControlFlow("type = when (this.%L)", discriminatorProp.name)
+                    for (concreteType in knownConcreteTypes(dtoType.baseType)) {
+                        val value = concreteType.discriminatorValue ?: continue
+                        addStatement("%T.get(%T::class.java).inheritanceInfo!!.discriminatorValue(%S) -> %T.get(%T::class.java)",
+                            IMMUTABLE_TYPE_CLASS_NAME, polymorphicRootType.className, value,
+                            IMMUTABLE_TYPE_CLASS_NAME, concreteType.className)
+                    }
+                    addStatement("else -> throw %T(%S)", IllegalArgumentException::class, "Unknown discriminator in polymorphic fold")
+                    endControlFlow()
+                }
+                for (prop in dtoType.foldProps) {
+                    if (prop.targetType.polymorphism == null && !prop.targetType.hasPolymorphicFold()) {
+                        continue
+                    }
+                    beginControlFlow("this.%L%L.let", prop.name, if (prop.isNullable) "?" else "")
+                    addStatement("val candidate = it.__entityType()")
+                    beginControlFlow("if (type.isAssignableFrom(candidate))")
+                    addStatement("type = candidate")
+                    nextControlFlow("else if (!candidate.isAssignableFrom(type))")
+                    addStatement("throw %T(%S)", IllegalArgumentException::class, "Conflicting entity types in polymorphic folds")
+                    endControlFlow()
+                    endControlFlow()
+                }
+                addStatement("return type")
+            }.build())
     }
 
     private fun FunSpec.Builder.addTypedPolymorphicInputDiscriminatorValidation(

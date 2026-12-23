@@ -30,11 +30,11 @@ public class PropCache<V> {
         ImmutableType cacheOwnerType = implementor.getCacheOwnerType();
         return classCache
                 .get(cacheOwnerType.getJavaClass())
-                .get(key, implementor.getPropCacheSlot());
+                .get(key, implementor.getPropCacheSlot(), creator);
     }
 
     private CacheSlots<ImmutableProp, V> createSlots(Class<?> javaClass) {
         ImmutableTypeImplementor type = (ImmutableTypeImplementor) ImmutableType.get(javaClass);
-        return new CacheSlots<>(type.getPropCacheSlotCount(), creator, nullable);
+        return new CacheSlots<>(type.getPropCacheSlotCount(), nullable);
     }
 }

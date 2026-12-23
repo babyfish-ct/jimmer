@@ -11,4 +11,11 @@ dependencies {
     implementation(libs.spring.core)
     implementation(libs.intellij.annotations)
     implementation(libs.javapoet)
+    implementation(libs.jackson2.databind)
+
+    testImplementation(projects.jimmerSql)
+}
+
+tasks.test {
+    systemProperty("jimmer.test.classpath", sourceSets.test.get().runtimeClasspath.asPath)
 }

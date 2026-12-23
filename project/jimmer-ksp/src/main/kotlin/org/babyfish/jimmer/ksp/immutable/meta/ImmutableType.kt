@@ -514,6 +514,19 @@ class ImmutableType(
                 )
             }
         } else if (inheritanceRoot !== this && isEntity) {
+            val root = inheritanceRoot!!
+            val candidates = properties.values + superTypes.flatMap { it.properties.values }
+            for (prop in candidates) {
+                val rootProp = root.properties[prop.name]
+                if (prop.isVersion &&
+                    (rootProp?.isVersion != true || rootProp.propDeclaration != prop.propDeclaration)) {
+                    throw MetaException(
+                        classDeclaration,
+                        "@Version must be declared or inherited by inheritance root type \"${root.qualifiedName}\"; " +
+                            "it cannot be introduced by derived type \"$qualifiedName\""
+                    )
+                }
+            }
             declaredProperties.values.firstOrNull { it.isDiscriminator }?.let {
                 throw MetaException(
                     it.propDeclaration,

@@ -28,11 +28,11 @@ public class TypeCache<V> {
         ImmutableType cacheOwnerType = implementor.getCacheOwnerType();
         return classCache
                 .get(cacheOwnerType.getJavaClass())
-                .get(key, implementor.getTypeCacheSlot());
+                .get(key, implementor.getTypeCacheSlot(), creator);
     }
 
     private CacheSlots<ImmutableType, V> createSlots(Class<?> javaClass) {
         ImmutableTypeImplementor type = (ImmutableTypeImplementor) ImmutableType.get(javaClass);
-        return new CacheSlots<>(type.getTypeCacheSlotCount(), creator, nullable);
+        return new CacheSlots<>(type.getTypeCacheSlotCount(), nullable);
     }
 }

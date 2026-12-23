@@ -468,6 +468,23 @@ public class ImmutableType implements BaseType {
                 }
             }
         } else if (inheritanceRoot != this && isEntity) {
+            List<ImmutableProp> candidates = new ArrayList<>(allProps().values());
+            for (ImmutableType superType : superTypes) {
+                candidates.addAll(superType.allProps().values());
+            }
+            for (ImmutableProp prop : candidates) {
+                ImmutableProp rootProp = inheritanceRoot.allProps().get(prop.getName());
+                if (prop.getAnnotation(Version.class) != null &&
+                        (rootProp == null || rootProp.getAnnotation(Version.class) == null ||
+                                !rootProp.toElement().equals(prop.toElement()))) {
+                    throw new MetaException(
+                            typeElement,
+                            "@Version must be declared or inherited by inheritance root type \"" +
+                                    inheritanceRoot.getQualifiedName() +
+                                    "\"; it cannot be introduced by derived type \"" + getQualifiedName() + "\""
+                    );
+                }
+            }
             for (ImmutableProp prop : this.declaredProps.values()) {
                 if (prop.isDiscriminator() && prop.getDeclaringType() == this) {
                     throw new MetaException(
