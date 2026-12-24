@@ -38,36 +38,3 @@ buildConfig {
         internalVisibility = false
     }
 }
-
-testing {
-    suites {
-        withType<JvmTestSuite> {
-            useJUnitJupiter(libs.versions.junit)
-            dependencies {
-                implementation(libs.mapstruct)
-                implementation(libs.javax.validation.api)
-                compileOnly(libs.lombok)
-                annotationProcessor(projects.jimmerApt)
-                annotationProcessor(libs.lombok)
-                annotationProcessor(libs.mapstruct.processor)
-            }
-        }
-        val test by getting(JvmTestSuite::class) {
-            dependencies {
-                implementation(libs.jackson2.databind)
-                implementation(libs.jackson2.datatype.jsr310)
-            }
-        }
-        val testJackson3 by registering(JvmTestSuite::class) {
-            sources {
-                java { setSrcDirs(test.sources.java.srcDirs) }
-                resources { setSrcDirs(test.sources.resources.srcDirs) }
-            }
-            dependencies {
-                implementation(project())
-                implementation(libs.jackson3.databind)
-            }
-        }
-        tasks.check { dependsOn(testJackson3) }
-    }
-}
