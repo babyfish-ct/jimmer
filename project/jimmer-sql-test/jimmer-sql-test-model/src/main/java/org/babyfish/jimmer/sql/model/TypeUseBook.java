@@ -3,7 +3,6 @@ package org.babyfish.jimmer.sql.model;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Positive;
-import org.babyfish.jimmer.Scalar;
 import org.babyfish.jimmer.sql.Entity;
 import org.babyfish.jimmer.sql.Id;
 import org.babyfish.jimmer.sql.Serialized;
@@ -18,24 +17,28 @@ public interface TypeUseBook {
     @Id
     long id();
 
-    @NotEmpty(message = "title不能为空")
+    @Serialized
+    @NotEmpty(message = "title cannot be null")
     @TypeUseMarker("title")
     String title();
 
-    @NotEmpty(message = "列表不能为空")
-    List<@NotBlank(message = "authorName不能为空") String> authorNames();
-
-    @Scalar
-    List<@NotBlank(message = "tag不能为空") String> tags();
+    @Serialized
+    @NotEmpty(message = "Message list can not be empty")
+    List<@NotBlank(message = "authorName cannot be null") String> authorNames();
 
     @Serialized
-    Map<@NotBlank(message = "key不能为空") String, @Positive(message = "val必须为正") Integer> metrics();
+    List<@NotBlank(message = "tag cannot be null") String> tags();
 
     @Serialized
-    List<List<@NotBlank(message = "cell不能为空") String>> matrix();
+    Map<@NotBlank(message = "key cannot be null") String, @Positive(message = "val must be positive") Integer> metrics();
 
-    List<@javax.validation.constraints.NotBlank(message = "javaxItem不能为空") String> javaxItems();
+    @Serialized
+    List<List<@NotBlank(message = "cell cannot be null") String>> matrix();
 
+    @Serialized
+    List<@javax.validation.constraints.NotBlank(message = "javaxItem cannot be null") String> javaxItems();
+
+    @Serialized
     @TypeUseMarker("pages")
     int pages();
 }

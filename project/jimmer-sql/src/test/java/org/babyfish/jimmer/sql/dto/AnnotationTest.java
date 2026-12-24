@@ -77,33 +77,33 @@ public class AnnotationTest {
                 (AnnotatedParameterizedType) TypeUseBookInput.class.getMethod("getAuthorNames").getAnnotatedReturnType();
         NotBlank getterAuthorElem = getterAuthors.getAnnotatedActualTypeArguments()[0].getAnnotation(NotBlank.class);
         Assertions.assertNotNull(getterAuthorElem);
-        Assertions.assertEquals("authorName不能为空", getterAuthorElem.message());
+        Assertions.assertEquals("authorName cannot be null", getterAuthorElem.message());
 
         AnnotatedParameterizedType fieldAuthors =
                 (AnnotatedParameterizedType) TypeUseBookInput.class.getDeclaredField("authorNames").getAnnotatedType();
         NotBlank fieldAuthorElem = fieldAuthors.getAnnotatedActualTypeArguments()[0].getAnnotation(NotBlank.class);
         Assertions.assertNotNull(fieldAuthorElem);
-        Assertions.assertEquals("authorName不能为空", fieldAuthorElem.message());
+        Assertions.assertEquals("authorName cannot be null", fieldAuthorElem.message());
 
         AnnotatedParameterizedType tagsType =
                 (AnnotatedParameterizedType) TypeUseBookView.class.getMethod("getTags").getAnnotatedReturnType();
-        Assertions.assertEquals("tag不能为空", tagsType.getAnnotatedActualTypeArguments()[0].getAnnotation(NotBlank.class).message());
+        Assertions.assertEquals("tag cannot be null", tagsType.getAnnotatedActualTypeArguments()[0].getAnnotation(NotBlank.class).message());
 
         AnnotatedParameterizedType metricsType =
                 (AnnotatedParameterizedType) TypeUseBookInput.class.getMethod("getMetrics").getAnnotatedReturnType();
-        Assertions.assertEquals("key不能为空", metricsType.getAnnotatedActualTypeArguments()[0].getAnnotation(NotBlank.class).message());
-        Assertions.assertEquals("val必须为正", metricsType.getAnnotatedActualTypeArguments()[1].getAnnotation(Positive.class).message());
+        Assertions.assertEquals("key cannot be null", metricsType.getAnnotatedActualTypeArguments()[0].getAnnotation(NotBlank.class).message());
+        Assertions.assertEquals("val must be positive", metricsType.getAnnotatedActualTypeArguments()[1].getAnnotation(Positive.class).message());
 
         AnnotatedParameterizedType outerMatrix =
                 (AnnotatedParameterizedType) TypeUseBookInput.class.getMethod("getMatrix").getAnnotatedReturnType();
         AnnotatedParameterizedType innerMatrix =
                 (AnnotatedParameterizedType) outerMatrix.getAnnotatedActualTypeArguments()[0];
-        Assertions.assertEquals("cell不能为空", innerMatrix.getAnnotatedActualTypeArguments()[0].getAnnotation(NotBlank.class).message());
+        Assertions.assertEquals("cell cannot be null", innerMatrix.getAnnotatedActualTypeArguments()[0].getAnnotation(NotBlank.class).message());
 
         AnnotatedParameterizedType javaxType =
                 (AnnotatedParameterizedType) TypeUseBookInput.class.getMethod("getJavaxItems").getAnnotatedReturnType();
         Assertions.assertEquals(
-                "javaxItem不能为空",
+                "javaxItem cannot be null",
                 javaxType.getAnnotatedActualTypeArguments()[0]
                         .getAnnotation(javax.validation.constraints.NotBlank.class)
                         .message()
@@ -122,7 +122,7 @@ public class AnnotationTest {
 
         AnnotatedParameterizedType fuzzyAuthors =
                 (AnnotatedParameterizedType) FuzzyTypeUseBookInput.class.getMethod("getAuthorNames").getAnnotatedReturnType();
-        Assertions.assertEquals("authorName不能为空", fuzzyAuthors.getAnnotatedActualTypeArguments()[0].getAnnotation(NotBlank.class).message());
+        Assertions.assertEquals("authorName cannot be null", fuzzyAuthors.getAnnotatedActualTypeArguments()[0].getAnnotation(NotBlank.class).message());
 
         try (ValidatorFactory factory = Validation
                 .byProvider(HibernateValidator.class)
@@ -142,10 +142,10 @@ public class AnnotationTest {
             Set<String> messages = validator.validate(invalid).stream()
                     .map(ConstraintViolation::getMessage)
                     .collect(Collectors.toSet());
-            Assertions.assertTrue(messages.contains("authorName不能为空"), "Actual: " + messages);
-            Assertions.assertTrue(messages.contains("tag不能为空"), "Actual: " + messages);
-            Assertions.assertTrue(messages.contains("key不能为空"), "Actual: " + messages);
-            Assertions.assertTrue(messages.contains("val必须为正"), "Actual: " + messages);
+            Assertions.assertTrue(messages.contains("authorName cannot be null"), "Actual: " + messages);
+            Assertions.assertTrue(messages.contains("tag cannot be null"), "Actual: " + messages);
+            Assertions.assertTrue(messages.contains("key cannot be null"), "Actual: " + messages);
+            Assertions.assertTrue(messages.contains("val must be positive"), "Actual: " + messages);
 
             TypeUseBookInput valid = new TypeUseBookInput();
             valid.setTitle("Valid");
