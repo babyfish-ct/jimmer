@@ -444,14 +444,21 @@ public class PostgresDialect extends DefaultDialect {
 
         // case
         //     when startAst > length(expressionAst) then 0
-        //     else strpos(sbustring(expessionAst from startAst), subStrAst) + startAst - 1)
+        //     when strpos(substring(expressionAst from startAst), subStrAst) = 0 then 0
+        //     else strpos(substring(expressionAst from startAst), subStrAst) + startAst - 1
         // end
         builder
                 .sql("case when ")
                 .ast(startAst, currentPrecedence)
                 .sql(" > length(")
                 .ast(expressionAst, currentPrecedence)
-                .sql(") then 0 else strpos(substring(")
+                .sql(") then 0 when strpos(substring(")
+                .ast(expressionAst, currentPrecedence)
+                .sql(" from ")
+                .ast(startAst, currentPrecedence)
+                .sql("), ")
+                .ast(subStrAst, currentPrecedence)
+                .sql(") = 0 then 0 else strpos(substring(")
                 .ast(expressionAst, currentPrecedence)
                 .sql(" from ")
                 .ast(startAst, currentPrecedence)

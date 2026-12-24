@@ -117,9 +117,9 @@ public abstract class MySqlStyleDialect extends DefaultDialect {
     ) {
         if (startAst != null) {
             builder.sql("locate(")
-                    .ast(expressionAst, currentPrecedence)
-                    .sql(", ")
                     .ast(subStrAst, currentPrecedence)
+                    .sql(", ")
+                    .ast(expressionAst, currentPrecedence)
                     .sql(", ")
                     .ast(startAst, currentPrecedence)
                     .sql(")");

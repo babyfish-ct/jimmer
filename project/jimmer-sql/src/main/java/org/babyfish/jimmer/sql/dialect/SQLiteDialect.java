@@ -105,17 +105,24 @@ public class SQLiteDialect extends DefaultDialect {
         } else {
             // case
             //    when startAst > length(expressionAst) then 0
+            //    when instr(substr(expressionAst, startAst), subStrAst) = 0 then 0
             //    else instr(substr(expressionAst, startAst), subStrAst) + startAst - 1
             // end
             builder.sql("case when ")
                     .ast(startAst, currentPrecedence)
                     .sql(" > length(")
                     .ast(expressionAst, currentPrecedence)
-                    .sql(") then 0 else instr(substr(")
+                    .sql(") then 0 when instr(substr(")
                     .ast(expressionAst, currentPrecedence)
                     .sql(", ")
                     .ast(startAst, currentPrecedence)
+                    .sql("), ")
+                    .ast(subStrAst, currentPrecedence)
+                    .sql(") = 0 then 0 else instr(substr(")
+                    .ast(expressionAst, currentPrecedence)
                     .sql(", ")
+                    .ast(startAst, currentPrecedence)
+                    .sql("), ")
                     .ast(subStrAst, currentPrecedence)
                     .sql(") + ")
                     .ast(startAst, currentPrecedence)
@@ -133,7 +140,7 @@ public class SQLiteDialect extends DefaultDialect {
         // case
         //     when lengthAst <= 0 then ''
         //     when lengthAst >= length(expressionAst) then expressionAst
-        //     else substring(1, lengthAst)
+        //     else substr(expressionAst, 1, lengthAst)
         // end
         builder.sql("case when ")
                 .ast(lengthAst, currentPrecedence)
@@ -144,7 +151,9 @@ public class SQLiteDialect extends DefaultDialect {
                 .ast(expressionAst, currentPrecedence)
                 .sql(") then ")
                 .ast(expressionAst, currentPrecedence)
-                .sql(" else substring(1, ")
+                .sql(" else substr(")
+                .ast(expressionAst, currentPrecedence)
+                .sql(", 1, ")
                 .ast(lengthAst, currentPrecedence)
                 .sql(") end");
     }
@@ -159,7 +168,7 @@ public class SQLiteDialect extends DefaultDialect {
         // case
         //     when lengthAst <= 0 then ''
         //     when lengthAst >= length(expressionAst) then expressionAst
-        //     else substring(1, -lengthAst)
+        //     else substr(expressionAst, -lengthAst)
         // end
         builder.sql("case when ")
                 .ast(lengthAst, currentPrecedence)
@@ -170,7 +179,9 @@ public class SQLiteDialect extends DefaultDialect {
                 .ast(expressionAst, currentPrecedence)
                 .sql(") then ")
                 .ast(expressionAst, currentPrecedence)
-                .sql(" else substring(1, -")
+                .sql(" else substr(")
+                .ast(expressionAst, currentPrecedence)
+                .sql(", -")
                 .ast(lengthAst, currentPrecedence)
                 .sql(") end");
     }
