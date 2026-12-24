@@ -22,6 +22,11 @@ import org.jspecify.annotations.Nullable;
 import javax.lang.model.element.AnnotationMirror;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
+import javax.lang.model.type.ArrayType;
+import javax.lang.model.type.DeclaredType;
+import javax.lang.model.type.TypeKind;
+import javax.lang.model.type.TypeMirror;
+import javax.lang.model.type.WildcardType;
 import java.io.IOException;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Target;
@@ -1278,7 +1283,7 @@ public class DtoGenerator {
         ) {
             return false;
         }
-        return getPropTypeName(prop).equals(prop.getBaseProp().getTypeName());
+        return getPropTypeName(prop, false).equals(prop.getBaseProp().getTypeName());
     }
 
     private void addHiddenFetcherField(DtoProp<ImmutableType, ImmutableProp> prop, CodeBlock.Builder cb) {
@@ -1303,7 +1308,7 @@ public class DtoGenerator {
         }
         TypeName typeName = getPropTypeName(prop);
         if (isFieldNullable(prop)) {
-            typeName = typeName.box();
+            typeName = boxTypeName(typeName);
         }
         FieldSpec.Builder builder = FieldSpec
                 .builder(typeName, prop.getName())
@@ -1348,7 +1353,7 @@ public class DtoGenerator {
     private void addField(UserProp prop) {
         TypeName typeName = getPropTypeName(prop);
         if (isFieldNullable(prop)) {
-            typeName = typeName.box();
+            typeName = boxTypeName(typeName);
         }
         FieldSpec.Builder builder = FieldSpec
                 .builder(typeName, prop.getAlias())
@@ -2161,7 +2166,7 @@ public class DtoGenerator {
                     baseProp.getDeclaringType().getPropsClassName(),
                     StringUtil.snake(baseProp.getName(), StringUtil.SnakeCase.UPPER),
                     baseTypeName,
-                    getPropTypeName(prop).box(),
+                    getPropTypeName(prop, false).box(),
                     baseProp.isAssociation(true) ?
                             "getAssociatedIdConverter(" + (prop.isFunc("associatedIdIn", "associatedIdNotIn") ? "true" : "false") + ")" :
                             "getConverter(" + (prop.isFunc("valueIn", "valueNotIn") ? "true" : "") + ")"
@@ -2187,7 +2192,7 @@ public class DtoGenerator {
                     "case $S: return this.$L",
                     getter ?
                             StringUtil.identifier(
-                                    getPropTypeName(prop) == TypeName.BOOLEAN ? "is" : "get",
+                                    getPropTypeName(prop, false) == TypeName.BOOLEAN ? "is" : "get",
                                     prop.getName()
                             ) :
                             prop.getName(),
@@ -2205,8 +2210,12 @@ public class DtoGenerator {
     }
 
     public TypeName getPropTypeName(AbstractProp prop) {
+        return getPropTypeName(prop, true);
+    }
+
+    public TypeName getPropTypeName(AbstractProp prop, boolean preserveTypeAnnotations) {
         if (prop instanceof DtoProp<?, ?>) {
-            return getPropTypeName(asDtoProp(prop));
+            return getPropTypeName(asDtoProp(prop), preserveTypeAnnotations);
         }
         if (prop instanceof FoldProp<?, ?>) {
             return getDtoClassName(targetSimpleName(asFoldProp(prop)));
@@ -2224,7 +2233,7 @@ public class DtoGenerator {
         return (FoldProp<ImmutableType, ImmutableProp>) prop;
     }
 
-    private TypeName getPropTypeName(DtoProp<ImmutableType, ImmutableProp> prop) {
+    private TypeName getPropTypeName(DtoProp<ImmutableType, ImmutableProp> prop, boolean preserveTypeAnnotations) {
 
         ImmutableProp baseProp = prop.toTailProp().getBaseProp();
 
@@ -2236,7 +2245,7 @@ public class DtoGenerator {
             return org.babyfish.jimmer.apt.immutable.generator.Constants.STRING_CLASS_NAME;
         }
         ConverterMetadata metadata = converterMetadataOf(prop);
-        final TypeName propElementName = getPropElementName(prop);
+        final TypeName propElementName = getPropElementName(prop, preserveTypeAnnotations);
         if (dtoType.getModifiers().contains(DtoModifier.SPECIFICATION)) {
             String funcName = prop.toTailProp().getFuncName();
             if (funcName != null) {
@@ -2394,7 +2403,7 @@ public class DtoGenerator {
             } else {
                 cb.add("hash = hash * 31 + ");
             }
-            TypeName typeName = getPropTypeName(prop);
+            TypeName typeName = getPropTypeName(prop, false);
             if (typeName.isPrimitive()) {
                 cb.add(
                         "$T.hashCode(this.$L)",
@@ -2436,7 +2445,7 @@ public class DtoGenerator {
                 builder.endControlFlow();
             }
             String thisProp = "this." + propName;
-            TypeName typeName = getPropTypeName(prop);
+            TypeName typeName = getPropTypeName(prop, false);
             if (stateFieldName != null) {
                 if (typeName.isPrimitive() && !isFieldNullable(prop)) {
                     builder.beginControlFlow(
@@ -2522,6 +2531,10 @@ public class DtoGenerator {
     }
 
     public TypeName getPropElementName(DtoProp<ImmutableType, ImmutableProp> prop) {
+        return getPropElementName(prop, true);
+    }
+
+    public TypeName getPropElementName(DtoProp<ImmutableType, ImmutableProp> prop, boolean preserveTypeAnnotations) {
         DtoProp<ImmutableType, ImmutableProp> tailProp = prop.toTailProp();
         DtoTypeRef<ImmutableType, ImmutableProp> targetTypeRef = tailProp.getTargetTypeRef();
         if (targetTypeRef != null) {
@@ -2556,10 +2569,12 @@ public class DtoGenerator {
         } else if (baseProp.getIdViewBaseProp() != null) {
             typeName = baseProp.getIdViewBaseProp().getTargetType().getIdProp().getClientTypeName();
         } else {
-            typeName = tailProp.getBaseProp().getClientTypeName();
+            typeName = preserveTypeAnnotations
+                    ? annotatedClientTypeName(tailProp.getBaseProp(), prop.getAnnotations())
+                    : tailProp.getBaseProp().getClientTypeName();
         }
         if (typeName.isPrimitive() && prop.isNullable()) {
-            return typeName.box();
+            return boxTypeName(typeName);
         }
         return typeName;
     }
@@ -2688,6 +2703,228 @@ public class DtoGenerator {
         return false;
     }
 
+    private static final Map<TypeName, TypeName> BOXED_PRIMITIVE_MAP = createBoxedPrimitiveMap();
+
+    private static Map<TypeName, TypeName> createBoxedPrimitiveMap() {
+        Map<TypeName, TypeName> map = new HashMap<>();
+        map.put(TypeName.BOOLEAN, TypeName.BOOLEAN.box());
+        map.put(TypeName.BYTE, TypeName.BYTE.box());
+        map.put(TypeName.SHORT, TypeName.SHORT.box());
+        map.put(TypeName.INT, TypeName.INT.box());
+        map.put(TypeName.LONG, TypeName.LONG.box());
+        map.put(TypeName.CHAR, TypeName.CHAR.box());
+        map.put(TypeName.FLOAT, TypeName.FLOAT.box());
+        map.put(TypeName.DOUBLE, TypeName.DOUBLE.box());
+        return Collections.unmodifiableMap(map);
+    }
+
+    static TypeName boxTypeName(TypeName typeName) {
+        if (!typeName.isPrimitive() || typeName.annotations.isEmpty()) {
+            return typeName.box();
+        }
+        TypeName boxed = BOXED_PRIMITIVE_MAP.get(typeName.withoutAnnotations());
+        return boxed != null ? boxed.annotated(typeName.annotations) : typeName.box();
+    }
+
+    private TypeName annotatedClientTypeName(
+            ImmutableProp baseProp,
+            Collection<Anno> dtoAnnotations
+    ) {
+        if (baseProp.getConverterMetadata() != null) {
+            return baseProp.getClientTypeName();
+        }
+        return annotatedTypeName(
+                baseProp.getReturnType(),
+                dtoAnnotations,
+                0,
+                baseProp.getAnnotations(),
+                new IdentityHashMap<>()
+        );
+    }
+
+    private TypeName annotatedTypeName(
+            TypeMirror mirror,
+            Collection<Anno> dtoAnnotations,
+            int depth,
+            List<? extends AnnotationMirror> executableAnnos,
+            Map<TypeMirror, Boolean> visited
+    ) {
+        if (mirror.getKind() == TypeKind.DECLARED && visited.containsKey(mirror)) {
+            return TypeName.get(mirror);
+        }
+        TypeName result;
+        switch (mirror.getKind()) {
+            case BOOLEAN:
+            case BYTE:
+            case SHORT:
+            case INT:
+            case LONG:
+            case CHAR:
+            case FLOAT:
+            case DOUBLE:
+                result = TypeName.get(mirror);
+                break;
+            case ARRAY: {
+                ArrayType arrayType = (ArrayType) mirror;
+                TypeName componentTypeName = annotatedTypeName(
+                        arrayType.getComponentType(),
+                        dtoAnnotations,
+                        depth + 1,
+                        depth == 0 ? executableAnnos : Collections.emptyList(),
+                        visited
+                );
+                result = ArrayTypeName.of(componentTypeName);
+                break;
+            }
+            case DECLARED: {
+                DeclaredType declaredType = (DeclaredType) mirror;
+                visited.put(mirror, Boolean.TRUE);
+                try {
+                    List<? extends TypeMirror> typeArgs = declaredType.getTypeArguments();
+                    if (typeArgs.isEmpty()) {
+                        result = TypeName.get(declaredType);
+                    } else {
+                        List<TypeName> convertedArgs = new ArrayList<>(typeArgs.size());
+                        for (TypeMirror typeArg : typeArgs) {
+                            convertedArgs.add(
+                                    annotatedTypeName(
+                                            typeArg,
+                                            dtoAnnotations,
+                                            depth + 1,
+                                            Collections.emptyList(),
+                                            visited
+                                    )
+                            );
+                        }
+                        TypeMirror enclosing = declaredType.getEnclosingType();
+                        if (enclosing.getKind() == TypeKind.DECLARED &&
+                                !((DeclaredType) enclosing).getTypeArguments().isEmpty()) {
+                            ParameterizedTypeName outer = (ParameterizedTypeName) annotatedTypeName(
+                                    enclosing,
+                                    dtoAnnotations,
+                                    depth,
+                                    Collections.emptyList(),
+                                    visited
+                            );
+                            result = outer.nestedClass(
+                                    ((TypeElement) declaredType.asElement()).getSimpleName().toString(),
+                                    convertedArgs
+                            );
+                        } else {
+                            ClassName rawType = ClassName.get((TypeElement) declaredType.asElement());
+                            result = ParameterizedTypeName.get(
+                                    rawType,
+                                    convertedArgs.toArray(new TypeName[0])
+                            );
+                        }
+                    }
+                } finally {
+                    visited.remove(mirror);
+                }
+                break;
+            }
+            case WILDCARD: {
+                WildcardType wildcardType = (WildcardType) mirror;
+                if (wildcardType.getExtendsBound() != null) {
+                    result = WildcardTypeName.subtypeOf(
+                            annotatedTypeName(
+                                    wildcardType.getExtendsBound(),
+                                    dtoAnnotations,
+                                    depth,
+                                    Collections.emptyList(),
+                                    visited
+                            )
+                    );
+                } else if (wildcardType.getSuperBound() != null) {
+                    result = WildcardTypeName.supertypeOf(
+                            annotatedTypeName(
+                                    wildcardType.getSuperBound(),
+                                    dtoAnnotations,
+                                    depth,
+                                    Collections.emptyList(),
+                                    visited
+                            )
+                    );
+                } else {
+                    result = WildcardTypeName.subtypeOf(TypeName.OBJECT);
+                }
+                break;
+            }
+            default:
+                result = TypeName.get(mirror);
+                break;
+        }
+        List<AnnotationSpec> specs = new ArrayList<>();
+        for (AnnotationMirror annotationMirror : mirror.getAnnotationMirrors()) {
+            if (!executableAnnos.isEmpty() && containsSameAnnotation(executableAnnos, annotationMirror)) {
+                continue;
+            }
+            if (isCopyableTypeAnnotation(annotationMirror, dtoAnnotations, depth)) {
+                specs.add(AnnotationSpec.get(annotationMirror));
+            }
+        }
+        if (specs.isEmpty()) {
+            return result;
+        }
+        return result.annotated(specs);
+    }
+
+    private static boolean containsSameAnnotation(
+            List<? extends AnnotationMirror> executableAnnos,
+            AnnotationMirror candidate
+    ) {
+        String candidateName = ((TypeElement) candidate.getAnnotationType().asElement())
+                .getQualifiedName()
+                .toString();
+        AnnotationSpec candidateSpec = AnnotationSpec.get(candidate);
+        for (AnnotationMirror mirror : executableAnnos) {
+            String name = ((TypeElement) mirror.getAnnotationType().asElement())
+                    .getQualifiedName()
+                    .toString();
+            if (name.equals(candidateName) && AnnotationSpec.get(mirror).equals(candidateSpec)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isCopyableTypeAnnotation(
+            AnnotationMirror annotationMirror,
+            Collection<Anno> dtoAnnotations,
+            int depth
+    ) {
+        TypeElement annoElement = (TypeElement) annotationMirror.getAnnotationType().asElement();
+        String qualifiedName = annoElement.getQualifiedName().toString();
+        if (qualifiedName.startsWith(KOTLIN_DTO_TYPE_NAME)) {
+            return false;
+        }
+        if (qualifiedName.startsWith("org.babyfish.jimmer.") &&
+                !qualifiedName.startsWith("org.babyfish.jimmer.client.")) {
+            return false;
+        }
+        Target target = annoElement.getAnnotation(Target.class);
+        if (target == null || Arrays.stream(target.value()).noneMatch(it -> it == ElementType.TYPE_USE)) {
+            return false;
+        }
+        if (depth == 0) {
+            if (isNullityAnnotation(qualifiedName)) {
+                return false;
+            }
+            boolean hasDeclTarget = Arrays.stream(target.value()).anyMatch(
+                    it -> it == ElementType.METHOD || it == ElementType.FIELD
+            );
+            if (hasDeclTarget) {
+                return false;
+            }
+            for (Anno dtoAnno : dtoAnnotations) {
+                if (dtoAnno.getQualifiedName().endsWith(qualifiedName)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     private static boolean isCopyableAnnotation(
             AnnotationMirror annotationMirror,
             Collection<Anno> dtoAnnotations,
@@ -2800,7 +3037,7 @@ public class DtoGenerator {
     }
 
     String getterName(AbstractProp prop) {
-        TypeName typeName = getPropTypeName(prop);
+        TypeName typeName = getPropTypeName(prop, false);
         String suffix = prop.getAlias();
         if (suffix.startsWith("is") &&
                 suffix.length() > 2 &&
@@ -2815,7 +3052,7 @@ public class DtoGenerator {
     }
 
     private String setterName(AbstractProp prop) {
-        TypeName typeName = getPropTypeName(prop);
+        TypeName typeName = getPropTypeName(prop, false);
         String suffix = prop.getAlias();
         if (suffix.startsWith("is") &&
                 suffix.length() > 2 &&

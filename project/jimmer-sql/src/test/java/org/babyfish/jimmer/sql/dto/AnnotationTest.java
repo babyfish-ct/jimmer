@@ -1,16 +1,36 @@
 package org.babyfish.jimmer.sql.dto;
 
-import org.babyfish.jimmer.sql.model.dto.UserView;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
 import org.babyfish.jimmer.sql.model.dto.ArrayArgumentsArrayView;
 import org.babyfish.jimmer.sql.model.dto.ArrayArgumentsDefaultView;
 import org.babyfish.jimmer.sql.model.dto.ArrayArgumentsEmptyView;
 import org.babyfish.jimmer.sql.model.dto.ArrayArgumentsPositionalView;
 import org.babyfish.jimmer.sql.model.dto.ArrayArgumentsSingletonView;
+import org.babyfish.jimmer.sql.model.dto.DynamicTypeUseBookInput;
+import org.babyfish.jimmer.sql.model.dto.FuzzyTypeUseBookInput;
+import org.babyfish.jimmer.sql.model.dto.TypeUseBookInput;
+import org.babyfish.jimmer.sql.model.dto.TypeUseBookView;
+import org.babyfish.jimmer.sql.model.dto.UserView;
 import org.babyfish.jimmer.sql.model.filter.User;
+import org.hibernate.validator.HibernateValidator;
+import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
-import testpkg.annotations.Serializable;
 import testpkg.annotations.ArrayArguments;
+import testpkg.annotations.Serializable;
+import testpkg.annotations.TypeUseMarker;
+
+import java.lang.reflect.AnnotatedParameterizedType;
+import java.lang.reflect.AnnotatedType;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 public class AnnotationTest {
 
@@ -49,5 +69,93 @@ public class AnnotationTest {
         Serializable a2 = UserView.class.getMethod("getName").getAnnotation(Serializable.class);
         Assertions.assertEquals(User.class, a1.with());
         Assertions.assertEquals(String.class, a2.with());
+    }
+
+    @Test
+    public void testTypeArgumentAnnotations() throws NoSuchMethodException, NoSuchFieldException {
+        AnnotatedParameterizedType getterAuthors =
+                (AnnotatedParameterizedType) TypeUseBookInput.class.getMethod("getAuthorNames").getAnnotatedReturnType();
+        NotBlank getterAuthorElem = getterAuthors.getAnnotatedActualTypeArguments()[0].getAnnotation(NotBlank.class);
+        Assertions.assertNotNull(getterAuthorElem);
+        Assertions.assertEquals("authorName不能为空", getterAuthorElem.message());
+
+        AnnotatedParameterizedType fieldAuthors =
+                (AnnotatedParameterizedType) TypeUseBookInput.class.getDeclaredField("authorNames").getAnnotatedType();
+        NotBlank fieldAuthorElem = fieldAuthors.getAnnotatedActualTypeArguments()[0].getAnnotation(NotBlank.class);
+        Assertions.assertNotNull(fieldAuthorElem);
+        Assertions.assertEquals("authorName不能为空", fieldAuthorElem.message());
+
+        AnnotatedParameterizedType tagsType =
+                (AnnotatedParameterizedType) TypeUseBookView.class.getMethod("getTags").getAnnotatedReturnType();
+        Assertions.assertEquals("tag不能为空", tagsType.getAnnotatedActualTypeArguments()[0].getAnnotation(NotBlank.class).message());
+
+        AnnotatedParameterizedType metricsType =
+                (AnnotatedParameterizedType) TypeUseBookInput.class.getMethod("getMetrics").getAnnotatedReturnType();
+        Assertions.assertEquals("key不能为空", metricsType.getAnnotatedActualTypeArguments()[0].getAnnotation(NotBlank.class).message());
+        Assertions.assertEquals("val必须为正", metricsType.getAnnotatedActualTypeArguments()[1].getAnnotation(Positive.class).message());
+
+        AnnotatedParameterizedType outerMatrix =
+                (AnnotatedParameterizedType) TypeUseBookInput.class.getMethod("getMatrix").getAnnotatedReturnType();
+        AnnotatedParameterizedType innerMatrix =
+                (AnnotatedParameterizedType) outerMatrix.getAnnotatedActualTypeArguments()[0];
+        Assertions.assertEquals("cell不能为空", innerMatrix.getAnnotatedActualTypeArguments()[0].getAnnotation(NotBlank.class).message());
+
+        AnnotatedParameterizedType javaxType =
+                (AnnotatedParameterizedType) TypeUseBookInput.class.getMethod("getJavaxItems").getAnnotatedReturnType();
+        Assertions.assertEquals(
+                "javaxItem不能为空",
+                javaxType.getAnnotatedActualTypeArguments()[0]
+                        .getAnnotation(javax.validation.constraints.NotBlank.class)
+                        .message()
+        );
+
+        AnnotatedType titleReturn = TypeUseBookInput.class.getMethod("getTitle").getAnnotatedReturnType();
+        Assertions.assertEquals("title", titleReturn.getAnnotation(TypeUseMarker.class).value());
+        Assertions.assertEquals(
+                "pages",
+                TypeUseBookInput.class.getMethod("getPages").getAnnotatedReturnType().getAnnotation(TypeUseMarker.class).value()
+        );
+        Assertions.assertEquals(
+                "pages",
+                DynamicTypeUseBookInput.class.getMethod("getPages").getAnnotatedReturnType().getAnnotation(TypeUseMarker.class).value()
+        );
+
+        AnnotatedParameterizedType fuzzyAuthors =
+                (AnnotatedParameterizedType) FuzzyTypeUseBookInput.class.getMethod("getAuthorNames").getAnnotatedReturnType();
+        Assertions.assertEquals("authorName不能为空", fuzzyAuthors.getAnnotatedActualTypeArguments()[0].getAnnotation(NotBlank.class).message());
+
+        try (ValidatorFactory factory = Validation
+                .byProvider(HibernateValidator.class)
+                .configure()
+                .messageInterpolator(new ParameterMessageInterpolator())
+                .buildValidatorFactory()) {
+            Validator validator = factory.getValidator();
+            TypeUseBookInput invalid = new TypeUseBookInput();
+            invalid.setTitle("Valid");
+            invalid.setAuthorNames(Arrays.asList("  "));
+            invalid.setTags(Arrays.asList(""));
+            invalid.setMetrics(Collections.singletonMap("", -1));
+            invalid.setMatrix(Collections.singletonList(Collections.singletonList("ok")));
+            invalid.setJavaxItems(Collections.singletonList("ok"));
+            invalid.setPages(1);
+
+            Set<String> messages = validator.validate(invalid).stream()
+                    .map(ConstraintViolation::getMessage)
+                    .collect(Collectors.toSet());
+            Assertions.assertTrue(messages.contains("authorName不能为空"), "Actual: " + messages);
+            Assertions.assertTrue(messages.contains("tag不能为空"), "Actual: " + messages);
+            Assertions.assertTrue(messages.contains("key不能为空"), "Actual: " + messages);
+            Assertions.assertTrue(messages.contains("val必须为正"), "Actual: " + messages);
+
+            TypeUseBookInput valid = new TypeUseBookInput();
+            valid.setTitle("Valid");
+            valid.setAuthorNames(Collections.singletonList("Alice"));
+            valid.setTags(Collections.singletonList("java"));
+            valid.setMetrics(Collections.singletonMap("pages", 100));
+            valid.setMatrix(Collections.singletonList(Collections.singletonList("cell")));
+            valid.setJavaxItems(Collections.singletonList("ok"));
+            valid.setPages(1);
+            Assertions.assertTrue(validator.validate(valid).isEmpty());
+        }
     }
 }

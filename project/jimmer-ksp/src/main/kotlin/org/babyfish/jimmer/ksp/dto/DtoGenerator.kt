@@ -7,8 +7,13 @@ import com.google.devtools.ksp.processing.CodeGenerator
 import com.google.devtools.ksp.processing.Dependencies
 import com.google.devtools.ksp.processing.Resolver
 import com.google.devtools.ksp.symbol.KSAnnotation
+import com.google.devtools.ksp.symbol.KSClassifierReference
+import com.google.devtools.ksp.symbol.KSDeclaration
 import com.google.devtools.ksp.symbol.KSFile
+import com.google.devtools.ksp.symbol.KSParenthesizedReference
 import com.google.devtools.ksp.symbol.KSType
+import com.google.devtools.ksp.symbol.KSTypeParameter
+import com.google.devtools.ksp.symbol.KSTypeReference
 import com.squareup.kotlinpoet.*
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.ksp.toAnnotationSpec
@@ -26,6 +31,7 @@ import org.babyfish.jimmer.ksp.annotation
 import org.babyfish.jimmer.ksp.client.DocMetadata
 import org.babyfish.jimmer.ksp.fullName
 import org.babyfish.jimmer.ksp.get
+import org.babyfish.jimmer.ksp.getEnumListArgument
 import org.babyfish.jimmer.ksp.immutable.generator.*
 import org.babyfish.jimmer.ksp.immutable.meta.ImmutableProp
 import org.babyfish.jimmer.ksp.immutable.meta.ImmutableType
@@ -1288,7 +1294,7 @@ class DtoGenerator private constructor(
                                         defaultValue(prop.defaultValueText!!)
                                     } else if (isGeneratedNullable(prop)) {
                                         defaultValue("null")
-                                    } else if (propTypeName(prop) == BOOLEAN) {
+                                    } else if (propTypeName(prop, false) == BOOLEAN) {
                                         defaultValue("false")
                                     }
                                 }
@@ -1363,7 +1369,7 @@ class DtoGenerator private constructor(
                                     add(
                                         "%L.get<%T>(\n",
                                         accessorFieldName(dtoProp.name),
-                                        propTypeName(dtoProp)
+                                        propTypeName(dtoProp, false)
                                     )
                                     indent()
                                     add("base,\n")
@@ -1379,7 +1385,7 @@ class DtoGenerator private constructor(
                                     add(
                                         "%L.get<%T>(base)",
                                         accessorFieldName(dtoProp.name),
-                                        propTypeName(dtoProp)
+                                        propTypeName(dtoProp, false)
                                     )
                                 }
                                 statePropName(dtoProp, false)?.let {
@@ -1881,7 +1887,7 @@ class DtoGenerator private constructor(
         ) {
             false
         } else {
-            propTypeName(prop) == prop.getBaseProp().typeName()
+            propTypeName(prop, false) == prop.getBaseProp().typeName()
         }
     }
 
@@ -2124,7 +2130,7 @@ class DtoGenerator private constructor(
                                 StringUtil.snake(baseProp.name, SnakeCase.UPPER),
                                 if (baseProp.isAssociation(true)) "getAssociatedIdConverter" else "getConverter",
                                 baseTypeName,
-                                propTypeName(prop).copy(nullable = false),
+                                propTypeName(prop, false).copy(nullable = false),
                                 if (baseProp.isAssociation(true)) {
                                     if (prop.isFunc("associatedIdIn", "associatedIdNotIn")) "true" else "false"
                                 } else {
@@ -2156,7 +2162,7 @@ class DtoGenerator private constructor(
                             "%S -> this.%L",
                             if (getter) {
                                 StringUtil.identifier(
-                                    if (propTypeName(prop) == BOOLEAN) "is" else "get",
+                                    if (propTypeName(prop, false) == BOOLEAN) "is" else "get",
                                     prop.name
                                 )
                             } else {
@@ -2176,10 +2182,10 @@ class DtoGenerator private constructor(
     }
 
     @Suppress("UNCHECKED_CAST")
-    fun propTypeName(prop: AbstractProp): TypeName =
+    fun propTypeName(prop: AbstractProp, preserveTypeAnnotations: Boolean = true): TypeName =
         when (prop) {
             is FoldProp<*, *> -> propTypeName(prop.asFoldProp())
-            is DtoProp<*, *> -> propTypeName(prop.asDtoProp())
+            is DtoProp<*, *> -> propTypeName(prop.asDtoProp(), preserveTypeAnnotations)
             is UserProp -> typeName(prop.typeRef)
             else -> error("Internal bug")
         }
@@ -2199,7 +2205,7 @@ class DtoGenerator private constructor(
         prop.isNullable ||
                 (prop is FoldProp<*, *> && dtoType.modifiers.contains(DtoModifier.SPECIFICATION))
 
-    private fun propTypeName(prop: DtoProp<ImmutableType, ImmutableProp>): TypeName {
+    private fun propTypeName(prop: DtoProp<ImmutableType, ImmutableProp>, preserveTypeAnnotations: Boolean = true): TypeName {
 
         val baseProp = prop.toTailProp().baseProp
         val enumType = prop.enumType
@@ -2208,7 +2214,7 @@ class DtoGenerator private constructor(
         }
 
         val metadata = prop.dtoConverterMetadata
-        val propElementName = propElementName(prop)
+        val propElementName = propElementName(prop, preserveTypeAnnotations)
         if (dtoType.modifiers.contains(DtoModifier.SPECIFICATION)) {
             val funcName = prop.toTailProp().getFuncName()
             if (funcName != null) {
@@ -2242,7 +2248,7 @@ class DtoGenerator private constructor(
             .copy(nullable = prop.isNullable)
     }
 
-    private fun propElementName(prop: DtoProp<ImmutableType, ImmutableProp>): TypeName {
+    private fun propElementName(prop: DtoProp<ImmutableType, ImmutableProp>, preserveTypeAnnotations: Boolean = true): TypeName {
         val tailProp = prop.toTailProp()
         tailProp.targetTypeRef?.let {
             return ClassName.bestGuess(it.qualifiedName)
@@ -2275,7 +2281,11 @@ class DtoGenerator private constructor(
         } else if (baseProp.idViewBaseProp !== null) {
             baseProp.idViewBaseProp!!.targetType!!.idProp!!.clientClassName
         } else {
-            tailProp.baseProp.clientClassName
+            if (preserveTypeAnnotations) {
+                annotatedClientTypeName(tailProp.baseProp, prop.annotations)
+            } else {
+                tailProp.baseProp.clientClassName
+            }
         }.copy(nullable = false)
     }
 
@@ -2342,7 +2352,7 @@ class DtoGenerator private constructor(
     ) {
         beginControlFlow(
             "when ($variableName as %T)",
-            if (propTypeName(prop).copy(nullable = false) == INT) INT else STRING
+            if (propTypeName(prop, false).copy(nullable = false) == INT) INT else STRING
         )
         val enumTypeName = prop.toTailProp().baseProp.typeName(overrideNullable = false)
         for ((v, en) in prop.enumType!!.constantMap) {
@@ -2515,7 +2525,7 @@ class DtoGenerator private constructor(
                         .builder()
                         .apply {
                             dtoType.props.forEachIndexed { index, prop ->
-                                val hashCodeFunName = if (propTypeName(prop).isArray()) {
+                                val hashCodeFunName = if (propTypeName(prop, false).isArray()) {
                                     "contentHashCode"
                                 } else {
                                     "hashCode"
@@ -2562,7 +2572,7 @@ class DtoGenerator private constructor(
                                     indent()
                                     add("!this.%L || ", statePropName)
                                 }
-                                if (propTypeName(prop).isArray()) {
+                                if (propTypeName(prop, false).isArray()) {
                                     add("this.%L.contentEquals(_other.%L)", prop.alias, prop.alias)
                                 } else {
                                     add("this.%L == _other.%L", prop.alias, prop.alias)
@@ -2725,6 +2735,185 @@ class DtoGenerator private constructor(
                 dtoType.dtoProps.any { prop ->
                     prop.inputModifier.let { it == DtoModifier.FIXED || it == DtoModifier.DYNAMIC }
                 }
+    }
+
+    private fun annotatedClientTypeName(
+        baseProp: ImmutableProp,
+        dtoAnnotations: Collection<Anno>
+    ): TypeName {
+        val clientTypeName = baseProp.clientClassName
+        if (baseProp.converterMetadata !== null) {
+            return clientTypeName
+        }
+        return applyTypeAnnotations(
+            clientTypeName,
+            baseProp.resolvedType,
+            baseProp.propDeclaration.type,
+            dtoAnnotations,
+            0
+        )
+    }
+
+    private fun applyTypeAnnotations(
+        typeName: TypeName,
+        ksType: KSType?,
+        ksTypeRef: KSTypeReference?,
+        dtoAnnotations: Collection<Anno>,
+        depth: Int
+    ): TypeName {
+        if (ksType === null && ksTypeRef === null) {
+            return typeName
+        }
+        val extraAnnotations = collectTypeAnnotations(ksType, ksTypeRef, dtoAnnotations, depth)
+        return when (typeName) {
+            is ParameterizedTypeName -> {
+                val classifierRef = unwrapClassifierReference(ksTypeRef)
+                val refArgs = classifierRef?.typeArguments
+                val resolvedArgs = ksType?.arguments
+                val annotatedArgs = typeName.typeArguments.mapIndexed { index, argTypeName ->
+                    val refArgType = refArgs?.getOrNull(index)?.type
+                    val resolvedArg = resolvedArgs?.getOrNull(index)
+                    val resolvedArgType = resolvedArg?.type
+                    val effectiveRefArg = if (
+                        refArgType !== null &&
+                        refArgType.fastResolve().declaration !is KSTypeParameter
+                    ) {
+                        refArgType
+                    } else {
+                        resolvedArgType
+                    }
+                    val childKsType = (resolvedArgType ?: refArgType)?.fastResolve()
+                    when (argTypeName) {
+                        is WildcardTypeName -> when {
+                            argTypeName.inTypes.isNotEmpty() ->
+                                WildcardTypeName.consumerOf(
+                                    applyTypeAnnotations(
+                                        argTypeName.inTypes[0],
+                                        childKsType,
+                                        effectiveRefArg,
+                                        dtoAnnotations,
+                                        depth + 1
+                                    )
+                                )
+                            argTypeName.outTypes.isNotEmpty() &&
+                                argTypeName.outTypes[0] != ANY.copy(nullable = true) ->
+                                WildcardTypeName.producerOf(
+                                    applyTypeAnnotations(
+                                        argTypeName.outTypes[0],
+                                        childKsType,
+                                        effectiveRefArg,
+                                        dtoAnnotations,
+                                        depth + 1
+                                    )
+                                )
+                            else -> argTypeName
+                        }
+                        else -> applyTypeAnnotations(
+                            argTypeName,
+                            childKsType,
+                            effectiveRefArg,
+                            dtoAnnotations,
+                            depth + 1
+                        )
+                    }
+                }
+                typeName.copy(
+                    typeArguments = annotatedArgs,
+                    annotations = typeName.annotations + extraAnnotations
+                )
+            }
+            else ->
+                if (extraAnnotations.isEmpty()) {
+                    typeName
+                } else {
+                    typeName.copy(annotations = typeName.annotations + extraAnnotations)
+                }
+        }
+    }
+
+    private fun unwrapClassifierReference(
+        ksTypeRef: KSTypeReference?
+    ): KSClassifierReference? {
+        var element = ksTypeRef?.element
+        while (element is KSParenthesizedReference) {
+            element = element.element
+        }
+        return element as? KSClassifierReference
+    }
+
+    private fun collectTypeAnnotations(
+        ksType: KSType?,
+        ksTypeRef: KSTypeReference?,
+        dtoAnnotations: Collection<Anno>,
+        depth: Int
+    ): List<AnnotationSpec> {
+        val result = mutableListOf<AnnotationSpec>()
+        val seenRefSpecs = mutableSetOf<String>()
+        val candidates = mutableListOf<Pair<KSAnnotation, Boolean>>()
+        ksTypeRef?.annotations?.forEach { candidates += it to true }
+        ksType?.annotations?.forEach { candidates += it to false }
+        for ((annotation, fromRef) in candidates) {
+            if (!isCopyableTypeAnnotation(annotation, dtoAnnotations, depth)) {
+                continue
+            }
+            val spec = annotation.toAnnotationSpec().toBuilder().useSiteTarget(null).build()
+            val key = spec.toString()
+            if (fromRef) {
+                seenRefSpecs += key
+                result += spec
+            } else if (key !in seenRefSpecs) {
+                seenRefSpecs += key
+                result += spec
+            }
+        }
+        return result
+    }
+
+    private fun isCopyableTypeAnnotation(
+        annotation: KSAnnotation,
+        dtoAnnotations: Collection<Anno>,
+        depth: Int
+    ): Boolean {
+        val effectiveDtoAnnotations = if (depth == 0) dtoAnnotations else emptyList()
+        if (!isCopyableAnnotation(annotation, effectiveDtoAnnotations)) {
+            return false
+        }
+        val annoDeclaration = annotation.annotationType.fastResolve().declaration
+        val qualifiedName = annoDeclaration.fullName
+        if (depth == 0) {
+            if (isNullityTypeAnnotation(qualifiedName)) {
+                return false
+            }
+            if (allowedTargets(qualifiedName).isNotEmpty()) {
+                return false
+            }
+        }
+        return allowsTypeUsage(annoDeclaration)
+    }
+
+    private fun allowsTypeUsage(annoDeclaration: KSDeclaration): Boolean {
+        val kotlinTarget = annoDeclaration.annotations.firstOrNull {
+            it.fullName == Target::class.qualifiedName
+        }
+        if (kotlinTarget !== null) {
+            return kotlinTarget
+                .getEnumListArgument(Target::allowedTargets)
+                .contains(AnnotationTarget.TYPE)
+        }
+        val javaTarget = annoDeclaration.annotations.firstOrNull {
+            it.fullName == java.lang.annotation.Target::class.qualifiedName
+        } ?: return false
+        return javaTarget
+            .getEnumListArgument(java.lang.annotation.Target::value)
+            .contains(java.lang.annotation.ElementType.TYPE_USE)
+    }
+
+    private fun isNullityTypeAnnotation(qualifiedName: String): Boolean {
+        val simpleName = qualifiedName.substringAfterLast('.')
+        return when (simpleName) {
+            "Null", "Nullable", "NotNull", "NonNull" -> true
+            else -> qualifiedName == "org.babyfish.jimmer.impl.validation.TNullable"
+        }
     }
 
     private val isHibernateValidatorEnhancementRequired: Boolean by lazy {
