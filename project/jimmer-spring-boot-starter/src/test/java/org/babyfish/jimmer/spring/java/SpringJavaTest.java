@@ -977,7 +977,7 @@ public class SpringJavaTest extends AbstractTest {
                 .andReturn();
         Assertions.assertTrue(
                 result.getResponse().getContentAsString().startsWith(
-                        "openapi: 3.0.1\n" +
+                        "openapi: 3.2.1\n" +
                                 "info:\n" +
                                 "  title: BookSystem\n" +
                                 "  description: Use this system to access book system\n" +

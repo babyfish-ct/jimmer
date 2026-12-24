@@ -63,7 +63,7 @@ class KOpenApiGeneratorTest {
         val writer = StringWriter()
         generator.generate(writer)
         Assertions.assertEquals(
-            "openapi: 3.0.1\n" +
+            "openapi: 3.2.1\n" +
                     "info:\n" +
                     "  title: Book System\n" +
                     "  description: You can use this system the operate book data\n" +
@@ -88,13 +88,13 @@ class KOpenApiGeneratorTest {
                     "              \$ref: '#/components/schemas/KBookInput'\n" +
                     "        required: true\n" +
                     "      responses:\n" +
-                    "        200:\n" +
+                    "        '200':\n" +
                     "          description: OK\n" +
                     "          content:\n" +
                     "            application/json:\n" +
                     "              schema:\n" +
                     "                \$ref: '#/components/schemas/Dynamic_KBook'\n" +
-                    "        501:\n" +
+                    "        '501':\n" +
                     "          description: ERROR\n" +
                     "          content:\n" +
                     "            application/json:\n" +
@@ -113,13 +113,13 @@ class KOpenApiGeneratorTest {
                     "              \$ref: '#/components/schemas/KBookInput'\n" +
                     "        required: true\n" +
                     "      responses:\n" +
-                    "        200:\n" +
+                    "        '200':\n" +
                     "          description: OK\n" +
                     "          content:\n" +
                     "            application/json:\n" +
                     "              schema:\n" +
                     "                \$ref: '#/components/schemas/Dynamic_KBook'\n" +
-                    "        501:\n" +
+                    "        '501':\n" +
                     "          description: ERROR\n" +
                     "          content:\n" +
                     "            application/json:\n" +
@@ -138,13 +138,13 @@ class KOpenApiGeneratorTest {
                     "              \$ref: '#/components/schemas/KBookInput'\n" +
                     "        required: true\n" +
                     "      responses:\n" +
-                    "        200:\n" +
+                    "        '200':\n" +
                     "          description: OK\n" +
                     "          content:\n" +
                     "            application/json:\n" +
                     "              schema:\n" +
                     "                \$ref: '#/components/schemas/Dynamic_KBook'\n" +
-                    "        501:\n" +
+                    "        '501':\n" +
                     "          description: ERROR\n" +
                     "          content:\n" +
                     "            application/json:\n" +
@@ -164,13 +164,13 @@ class KOpenApiGeneratorTest {
                     "              \$ref: '#/components/schemas/KFixedBookInput'\n" +
                     "        required: true\n" +
                     "      responses:\n" +
-                    "        200:\n" +
+                    "        '200':\n" +
                     "          description: OK\n" +
                     "          content:\n" +
                     "            application/json:\n" +
                     "              schema:\n" +
                     "                \$ref: '#/components/schemas/Dynamic_KBook'\n" +
-                    "        501:\n" +
+                    "        '501':\n" +
                     "          description: ERROR\n" +
                     "          content:\n" +
                     "            application/json:\n" +
@@ -191,7 +191,7 @@ class KOpenApiGeneratorTest {
                     "            type: integer\n" +
                     "            format: int64\n" +
                     "      responses:\n" +
-                    "        200:\n" +
+                    "        '200':\n" +
                     "          description: OK\n" +
                     "          content:\n" +
                     "            application/json:\n" +
@@ -232,7 +232,7 @@ class KOpenApiGeneratorTest {
                     "          schema:\n" +
                     "            type: number\n" +
                     "      responses:\n" +
-                    "        200:\n" +
+                    "        '200':\n" +
                     "          description: A list contains complex DTOs\n" +
                     "          content:\n" +
                     "            application/json:\n" +
@@ -246,7 +246,7 @@ class KOpenApiGeneratorTest {
                     "        - KBookService\n" +
                     "      operationId: findSimpleBooks\n" +
                     "      responses:\n" +
-                    "        200:\n" +
+                    "        '200':\n" +
                     "          description: A list contains simple DTOs\n" +
                     "          content:\n" +
                     "            application/json:\n" +
@@ -265,7 +265,7 @@ class KOpenApiGeneratorTest {
                     "          schema:\n" +
                     "            type: string\n" +
                     "      responses:\n" +
-                    "        200:\n" +
+                    "        '200':\n" +
                     "          description: OK\n" +
                     "          content:\n" +
                     "            application/json:\n" +
@@ -296,7 +296,7 @@ class KOpenApiGeneratorTest {
                     "            type: integer\n" +
                     "            format: int32\n" +
                     "      responses:\n" +
-                    "        200:\n" +
+                    "        '200':\n" +
                     "          description: OK\n" +
                     "          content:\n" +
                     "            application/json:\n" +
@@ -312,19 +312,22 @@ class KOpenApiGeneratorTest {
                     "          description: |+\n" +
                     "            The name of this book,\n" +
                     "            <p>Together with `edition`, this property forms the key of the book</p>\n" +
-                    "          nullable: true\n" +
-                    "          type: string\n" +
+                    "          anyOf:\n" +
+                    "            - type: string\n" +
+                    "            - type: 'null'\n" +
                     "        edition:\n" +
                     "          type: integer\n" +
                     "          format: int32\n" +
                     "        price:\n" +
-                    "          nullable: true\n" +
-                    "          type: number\n" +
+                    "          anyOf:\n" +
+                    "            - type: number\n" +
+                    "            - type: 'null'\n" +
                     "        storeId:\n" +
                     "          description: 'The bookstore to which the current book belongs, null is allowed'\n" +
-                    "          nullable: true\n" +
-                    "          type: integer\n" +
-                    "          format: int64\n" +
+                    "          anyOf:\n" +
+                    "            - type: integer\n" +
+                    "              format: int64\n" +
+                    "            - type: 'null'\n" +
                     "        authorIds:\n" +
                     "          description: All authors involved in writing the work\n" +
                     "          type: array\n" +
@@ -349,8 +352,9 @@ class KOpenApiGeneratorTest {
                     "          description: |+\n" +
                     "            The name of this book,\n" +
                     "            <p>Together with `edition`, this property forms the key of the book</p>\n" +
-                    "          nullable: true\n" +
-                    "          type: string\n" +
+                    "          anyOf:\n" +
+                    "            - type: string\n" +
+                    "            - type: 'null'\n" +
                     "        edition:\n" +
                     "          description: |+\n" +
                     "            The edition of this book,\n" +
@@ -359,12 +363,14 @@ class KOpenApiGeneratorTest {
                     "          format: int32\n" +
                     "        price:\n" +
                     "          description: The price of this book\n" +
-                    "          nullable: true\n" +
-                    "          type: number\n" +
+                    "          anyOf:\n" +
+                    "            - type: number\n" +
+                    "            - type: 'null'\n" +
                     "        store:\n" +
                     "          description: 'The bookstore to which the current book belongs, null is allowed'\n" +
-                    "          nullable: true\n" +
-                    "          \$ref: '#/components/schemas/Dynamic_KBookStore'\n" +
+                    "          anyOf:\n" +
+                    "            - \$ref: '#/components/schemas/Dynamic_KBookStore'\n" +
+                    "            - type: 'null'\n" +
                     "        authors:\n" +
                     "          description: All authors involved in writing the work\n" +
                     "          type: array\n" +
@@ -397,8 +403,9 @@ class KOpenApiGeneratorTest {
                     "          type: string\n" +
                     "          enum: [SERVICE_IS_SUSPENDED]\n" +
                     "        planedResumeTime:\n" +
-                    "          nullable: true\n" +
-                    "          type: string\n" +
+                    "          anyOf:\n" +
+                    "            - type: string\n" +
+                    "            - type: 'null'\n" +
                     "    KFixedBookInput:\n" +
                     "      type: object\n" +
                     "      description: The book input defined by DTO language\n" +
@@ -412,19 +419,22 @@ class KOpenApiGeneratorTest {
                     "          description: |+\n" +
                     "            The name of this book,\n" +
                     "            <p>Together with `edition`, this property forms the key of the book</p>\n" +
-                    "          nullable: true\n" +
-                    "          type: string\n" +
+                    "          anyOf:\n" +
+                    "            - type: string\n" +
+                    "            - type: 'null'\n" +
                     "        edition:\n" +
                     "          type: integer\n" +
                     "          format: int32\n" +
                     "        price:\n" +
-                    "          nullable: true\n" +
-                    "          type: number\n" +
+                    "          anyOf:\n" +
+                    "            - type: number\n" +
+                    "            - type: 'null'\n" +
                     "        storeId:\n" +
                     "          description: 'The bookstore to which the current book belongs, null is allowed'\n" +
-                    "          nullable: true\n" +
-                    "          type: integer\n" +
-                    "          format: int64\n" +
+                    "          anyOf:\n" +
+                    "            - type: integer\n" +
+                    "              format: int64\n" +
+                    "            - type: 'null'\n" +
                     "        authorIds:\n" +
                     "          description: All authors involved in writing the work\n" +
                     "          type: array\n" +
@@ -449,8 +459,9 @@ class KOpenApiGeneratorTest {
                     "          description: |+\n" +
                     "            The name of this book,\n" +
                     "            <p>Together with `edition`, this property forms the key of the book</p>\n" +
-                    "          nullable: true\n" +
-                    "          type: string\n" +
+                    "          anyOf:\n" +
+                    "            - type: string\n" +
+                    "            - type: 'null'\n" +
                     "        edition:\n" +
                     "          description: |+\n" +
                     "            The edition of this book,\n" +
@@ -459,12 +470,14 @@ class KOpenApiGeneratorTest {
                     "          format: int32\n" +
                     "        price:\n" +
                     "          description: The price of this book\n" +
-                    "          nullable: true\n" +
-                    "          type: number\n" +
+                    "          anyOf:\n" +
+                    "            - type: number\n" +
+                    "            - type: 'null'\n" +
                     "        store:\n" +
                     "          description: 'The bookstore to which the current book belongs, null is allowed'\n" +
-                    "          nullable: true\n" +
-                    "          \$ref: '#/components/schemas/KBook_KBookService_COMPLEX_FETCHER_store'\n" +
+                    "          anyOf:\n" +
+                    "            - \$ref: '#/components/schemas/KBook_KBookService_COMPLEX_FETCHER_store'\n" +
+                    "            - type: 'null'\n" +
                     "        authors:\n" +
                     "          description: All authors involved in writing the work\n" +
                     "          type: array\n" +
@@ -483,8 +496,9 @@ class KOpenApiGeneratorTest {
                     "          description: |+\n" +
                     "            The name of this book,\n" +
                     "            <p>Together with `edition`, this property forms the key of the book</p>\n" +
-                    "          nullable: true\n" +
-                    "          type: string\n" +
+                    "          anyOf:\n" +
+                    "            - type: string\n" +
+                    "            - type: 'null'\n" +
                     "    KPage_Tuple2_KBook_KBookService_COMPLEX_FETCHER_KAuthor_KBookService_AUTHOR_FETCHER:\n" +
                     "      type: object\n" +
                     "      description: The page object\n" +
@@ -509,8 +523,9 @@ class KOpenApiGeneratorTest {
                     "          type: integer\n" +
                     "          format: int64\n" +
                     "        name:\n" +
-                    "          nullable: true\n" +
-                    "          type: string\n" +
+                    "          anyOf:\n" +
+                    "            - type: string\n" +
+                    "            - type: 'null'\n" +
                     "        coordinate:\n" +
                     "          \$ref: '#/components/schemas/KCoordinate'\n" +
                     "        level:\n" +
@@ -561,8 +576,9 @@ class KOpenApiGeneratorTest {
                     "          type: integer\n" +
                     "          format: int64\n" +
                     "        name:\n" +
-                    "          nullable: true\n" +
-                    "          type: string\n" +
+                    "          anyOf:\n" +
+                    "            - type: string\n" +
+                    "            - type: 'null'\n" +
                     "        coordinate:\n" +
                     "          \$ref: '#/components/schemas/KCoordinate'\n" +
                     "        level:\n" +
@@ -661,8 +677,9 @@ class KOpenApiGeneratorTest {
                     "          description: |+\n" +
                     "            The name of this book,\n" +
                     "            <p>Together with `edition`, this property forms the key of the book</p>\n" +
-                    "          nullable: true\n" +
-                    "          type: string\n" +
+                    "          anyOf:\n" +
+                    "            - type: string\n" +
+                    "            - type: 'null'\n" +
                     "        edition:\n" +
                     "          description: |+\n" +
                     "            The edition of this book,\n" +
@@ -671,12 +688,14 @@ class KOpenApiGeneratorTest {
                     "          format: int32\n" +
                     "        price:\n" +
                     "          description: The price of this book\n" +
-                    "          nullable: true\n" +
-                    "          type: number\n" +
+                    "          anyOf:\n" +
+                    "            - type: number\n" +
+                    "            - type: 'null'\n" +
                     "        store:\n" +
                     "          description: 'The bookstore to which the current book belongs, null is allowed'\n" +
-                    "          nullable: true\n" +
-                    "          \$ref: '#/components/schemas/KAuthor_KBookService_AUTHOR_FETCHER_books_store'\n" +
+                    "          anyOf:\n" +
+                    "            - \$ref: '#/components/schemas/KAuthor_KBookService_AUTHOR_FETCHER_books_store'\n" +
+                    "            - type: 'null'\n" +
                     "    KAuthor_KBookService_AUTHOR_FETCHER_books_store:\n" +
                     "      type: object\n" +
                     "      properties:\n" +
@@ -684,8 +703,9 @@ class KOpenApiGeneratorTest {
                     "          type: integer\n" +
                     "          format: int64\n" +
                     "        name:\n" +
-                    "          nullable: true\n" +
-                    "          type: string\n" +
+                    "          anyOf:\n" +
+                    "            - type: string\n" +
+                    "            - type: 'null'\n" +
                     "        coordinate:\n" +
                     "          \$ref: '#/components/schemas/KCoordinate'\n" +
                     "        level:\n" +
@@ -753,7 +773,7 @@ class KOpenApiGeneratorTest {
         val writer = StringWriter()
         generator.generate(writer)
         Assertions.assertEquals(
-            "openapi: 3.0.1\n" +
+            "openapi: 3.2.1\n" +
                     "info:\n" +
                     "  title: Book System\n" +
                     "  description: You can use this system the operate book data\n" +
@@ -775,7 +795,7 @@ class KOpenApiGeneratorTest {
                     "              \$ref: '#/components/schemas/KBookStoreService_BookStoreInput'\n" +
                     "        required: true\n" +
                     "      responses:\n" +
-                    "        200:\n" +
+                    "        '200':\n" +
                     "          description: OK\n" +
                     "  /bookStores:\n" +
                     "    get:\n" +
@@ -783,7 +803,7 @@ class KOpenApiGeneratorTest {
                     "        - KBookStoreService\n" +
                     "      operationId: findDefaultBookStores\n" +
                     "      responses:\n" +
-                    "        200:\n" +
+                    "        '200':\n" +
                     "          description: OK\n" +
                     "          content:\n" +
                     "            application/json:\n" +
@@ -808,8 +828,9 @@ class KOpenApiGeneratorTest {
                     "          type: integer\n" +
                     "          format: int64\n" +
                     "        name:\n" +
-                    "          nullable: true\n" +
-                    "          type: string\n" +
+                    "          anyOf:\n" +
+                    "            - type: string\n" +
+                    "            - type: 'null'\n" +
                     "        coordinate:\n" +
                     "          \$ref: '#/components/schemas/KCoordinate'\n" +
                     "        level:\n" +
@@ -853,8 +874,9 @@ class KOpenApiGeneratorTest {
                     "          description: |+\n" +
                     "            The name of this book,\n" +
                     "            <p>Together with `edition`, this property forms the key of the book</p>\n" +
-                    "          nullable: true\n" +
-                    "          type: string\n" +
+                    "          anyOf:\n" +
+                    "            - type: string\n" +
+                    "            - type: 'null'\n" +
                     "        edition:\n" +
                     "          description: |+\n" +
                     "            The edition of this book,\n" +
@@ -863,12 +885,14 @@ class KOpenApiGeneratorTest {
                     "          format: int32\n" +
                     "        price:\n" +
                     "          description: The price of this book\n" +
-                    "          nullable: true\n" +
-                    "          type: number\n" +
+                    "          anyOf:\n" +
+                    "            - type: number\n" +
+                    "            - type: 'null'\n" +
                     "        store:\n" +
                     "          description: 'The bookstore to which the current book belongs, null is allowed'\n" +
-                    "          nullable: true\n" +
-                    "          \$ref: '#/components/schemas/Dynamic_KBookStore'\n" +
+                    "          anyOf:\n" +
+                    "            - \$ref: '#/components/schemas/Dynamic_KBookStore'\n" +
+                    "            - type: 'null'\n" +
                     "        authors:\n" +
                     "          description: All authors involved in writing the work\n" +
                     "          type: array\n" +

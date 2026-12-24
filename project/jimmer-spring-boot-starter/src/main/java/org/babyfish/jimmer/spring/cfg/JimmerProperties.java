@@ -1,6 +1,7 @@
 package org.babyfish.jimmer.spring.cfg;
 
 import org.babyfish.jimmer.client.generator.openapi.OpenApiProperties;
+import org.babyfish.jimmer.client.generator.openapi.OpenApiVersion;
 import org.babyfish.jimmer.client.generator.ts.NullRenderMode;
 import org.babyfish.jimmer.sql.EnumType;
 import org.babyfish.jimmer.sql.JSqlClient;
@@ -689,7 +690,7 @@ public class JimmerProperties {
                 this.ts = ts;
             }
             if (openapi == null) {
-                this.openapi = new Openapi("/openapi.yml", "/openapi.html", null, null);
+                this.openapi = new Openapi("/openapi.yml", "/openapi.html", null, null, null);
             } else {
                 this.openapi = openapi;
             }
@@ -805,9 +806,18 @@ public class JimmerProperties {
 
             private final String refPath;
 
+            @NotNull
+            private final OpenApiVersion version;
+
             private final OpenApiProperties properties;
 
-            public Openapi(String path, String uiPath, String refPath, OpenApiProperties properties) {
+            public Openapi(
+                    String path,
+                    String uiPath,
+                    String refPath,
+                    @Nullable String version,
+                    OpenApiProperties properties
+            ) {
                 if (path == null || path.isEmpty()) {
                     this.path = null;
                 } else {
@@ -833,6 +843,13 @@ public class JimmerProperties {
                     }
                 } else {
                     this.refPath = refPath;
+                }
+                try {
+                    this.version = OpenApiVersion.parse(version);
+                } catch (IllegalArgumentException ex) {
+                    throw new IllegalArgumentException(
+                            "`jimmer.client.openapi.version` is invalid: " + ex.getMessage()
+                    );
                 }
                 OpenApiProperties.Info info = properties != null ? properties.getInfo() : null;
                 this.properties = OpenApiProperties.newBuilder(properties)
@@ -870,6 +887,11 @@ public class JimmerProperties {
                 return refPath;
             }
 
+            @NotNull
+            public OpenApiVersion getVersion() {
+                return version;
+            }
+
             public OpenApiProperties getProperties() {
                 return properties;
             }
@@ -879,6 +901,7 @@ public class JimmerProperties {
                 return "Openapi{" +
                         "apiPath='" + path + '\'' +
                         ", uiPath='" + uiPath + '\'' +
+                        ", version=" + version +
                         ", properties=" + properties +
                         '}';
             }
