@@ -159,7 +159,30 @@ public class DtoGenerator {
         } else {
             typeBuilder.addAnnotation(GeneratedAnnotation.generatedAnnotation());
         }
-        addJsonBinding();
+        if (isSerializerRequired()) {
+            typeBuilder.addAnnotation(
+                    AnnotationSpec
+                            .builder(ctx.getJacksonTypes().jsonSerialize)
+                            .addMember(
+                                    "using",
+                                    "$T.class",
+                                    getDtoClassName("Serializer")
+                            )
+                            .build()
+            );
+        }
+        if (isBuildRequired()) {
+            typeBuilder.addAnnotation(
+                    AnnotationSpec
+                            .builder(ctx.getJacksonTypes().jsonDeserialize)
+                            .addMember(
+                                    "builder",
+                                    "$T.class",
+                                    getDtoClassName("Builder")
+                            )
+                            .build()
+            );
+        }
         String doc = document.get();
         if (doc == null) {
             doc = baseDocComment();
@@ -182,6 +205,7 @@ public class DtoGenerator {
                 typeBuilder.addAnnotation(annotationOf(anno));
             }
         }
+        addJacksonPolymorphicTypeNameIfNecessary();
         if (innerClassName != null) {
             typeBuilder.addModifiers(Modifier.STATIC);
             addMembers();
@@ -269,19 +293,9 @@ public class DtoGenerator {
         }
         DtoPolymorphism<ImmutableType, ImmutableProp> polymorphism = dtoType.getPolymorphism();
         assert polymorphism != null;
-        addJsonBinding();
+        addJacksonPolymorphicInputRootAnnotationsIfNecessary(polymorphism);
         for (AbstractProp prop : dtoType.getProps()) {
             addAccessorDeclaration(prop);
-        }
-        if (isFoldTarget()) {
-            typeBuilder.addMethod(MethodSpec.methodBuilder("__applyTo")
-                    .addModifiers(Modifier.PUBLIC, Modifier.ABSTRACT)
-                    .addParameter(dtoType.getBaseType().getDraftClassName(), "draft")
-                    .build());
-            typeBuilder.addMethod(MethodSpec.methodBuilder("__entityType")
-                    .addModifiers(Modifier.PUBLIC, Modifier.ABSTRACT)
-                    .returns(Constants.RUNTIME_TYPE_CLASS_NAME)
-                    .build());
         }
 
         ClassName superInterfaceName = getDtoClassName();
@@ -343,75 +357,117 @@ public class DtoGenerator {
         );
     }
 
-    private void addJsonBinding() {
-        ClassName dto = getDtoClassName();
-        ClassName bindingType = ClassName.get(org.babyfish.jimmer.json.DtoJsonBinding.class);
-        ClassName generated = dto.nestedClass("__JsonBinding");
-        typeBuilder.addAnnotation(AnnotationSpec.builder(org.babyfish.jimmer.json.DtoJsonBinding.Generated.class)
-                .addMember("value", "$T.class", generated).build());
-        TypeSpec.Builder binding = TypeSpec.classBuilder(generated.simpleName())
-                .addModifiers(Modifier.PUBLIC, Modifier.STATIC, Modifier.FINAL)
-                .superclass(bindingType);
-        MethodSpec.Builder constructor = MethodSpec.constructorBuilder().addModifiers(Modifier.PUBLIC);
-        String discriminator = null;
-        CodeBlock defaultSubtype = CodeBlock.of("null");
-        CodeBlock rootType = CodeBlock.of("null");
-        DtoPolymorphism<ImmutableType, ImmutableProp> polymorphism = dtoType.getPolymorphism();
-        if (isPolymorphicInputRoot()) {
-            DtoProp<ImmutableType, ImmutableProp> selected = selectedPolymorphicInputDiscriminatorProp(dtoType);
-            discriminator = selected != null ? selected.getName() : rootDiscriminatorPropName();
-            if (polymorphism.getDefaultBranch() != null) {
-                defaultSubtype = CodeBlock.of("$T.class", dto.nestedClass(polymorphism.getDefaultBranch().getClassName()));
+    private void addJacksonPolymorphicInputRootAnnotationsIfNecessary(
+            DtoPolymorphism<ImmutableType, ImmutableProp> polymorphism
+    ) {
+        if (!isPolymorphicInputRoot()) {
+            return;
+        }
+        if (!hasTypeAnnotation(dtoType, ctx.getJacksonTypes().jsonTypeInfo)) {
+            addJacksonTypeInfo(polymorphism);
+        }
+        if (!hasTypeAnnotation(dtoType, ctx.getJacksonTypes().jsonSubTypes)) {
+            addJacksonSubTypes(polymorphism);
+        }
+    }
+
+    private void addJacksonTypeInfo(DtoPolymorphism<ImmutableType, ImmutableProp> polymorphism) {
+        DtoProp<ImmutableType, ImmutableProp> discriminatorProp =
+                selectedPolymorphicInputDiscriminatorProp(dtoType);
+        String property = discriminatorProp != null ?
+                discriminatorProp.getName() :
+                rootDiscriminatorPropName();
+        if (property == null) {
+            return;
+        }
+        AnnotationSpec.Builder builder = AnnotationSpec
+                .builder(ctx.getJacksonTypes().jsonTypeInfo)
+                .addMember("use", "$T.Id.NAME", ctx.getJacksonTypes().jsonTypeInfo)
+                .addMember(
+                        "include",
+                        "$T.As.$L",
+                        ctx.getJacksonTypes().jsonTypeInfo,
+                        discriminatorProp != null ? "EXISTING_PROPERTY" : "PROPERTY"
+                )
+                .addMember("property", "$S", property);
+        if (discriminatorProp != null) {
+            builder.addMember("visible", "true");
+        }
+        DtoPolymorphicBranch<ImmutableType, ImmutableProp> defaultBranch = polymorphism.getDefaultBranch();
+        if (defaultBranch != null) {
+            builder.addMember("defaultImpl", "$T.class", getDtoClassName(defaultBranch.getClassName()));
+        }
+        typeBuilder.addAnnotation(builder.build());
+    }
+
+    private void addJacksonSubTypes(DtoPolymorphism<ImmutableType, ImmutableProp> polymorphism) {
+        if (polymorphism.getTypeBranches().isEmpty()) {
+            return;
+        }
+        ClassName typeAnnotationName = ctx.getJacksonTypes().jsonSubTypes.nestedClass("Type");
+        CodeBlock.Builder blockBuilder = CodeBlock.builder().add("{\n$>");
+        boolean addSeparator = false;
+        for (DtoPolymorphicBranch<ImmutableType, ImmutableProp> branch : polymorphism.getTypeBranches()) {
+            if (addSeparator) {
+                blockBuilder.add(",\n");
+            } else {
+                addSeparator = true;
             }
+            AnnotationSpec.Builder typeBuilder = AnnotationSpec
+                    .builder(typeAnnotationName)
+                    .addMember("value", "$T.class", getDtoClassName(branch.getClassName()));
+            blockBuilder.add("$L", typeBuilder.build());
         }
-        if (polymorphicBranch && dtoType.getModifiers().contains(DtoModifier.INPUT)) {
-            rootType = CodeBlock.of("$T.class", polymorphicSuperInterfaceName);
+        blockBuilder.add("$<\n}");
+        typeBuilder.addAnnotation(
+                AnnotationSpec
+                        .builder(ctx.getJacksonTypes().jsonSubTypes)
+                        .addMember("value", "$L", blockBuilder.build())
+                        .build()
+        );
+    }
+
+    private void addJacksonPolymorphicTypeNameIfNecessary() {
+        if (!polymorphicBranch ||
+                !dtoType.getModifiers().contains(DtoModifier.INPUT) ||
+                !isTypedPolymorphicInputBranch() ||
+                hasTypeAnnotation(root.dtoType, ctx.getJacksonTypes().jsonSubTypes) ||
+                hasTypeAnnotation(dtoType, ctx.getJacksonTypes().jsonTypeName)) {
+            return;
         }
-        constructor.addStatement("super($T.class, $S, $L, $L)", dto, discriminator, defaultSubtype, rootType);
-        if (discriminator != null) {
-            for (DtoPolymorphicBranch<ImmutableType, ImmutableProp> branch : polymorphism.getTypeBranches()) {
-                String tag = branch.getTargetType().getDiscriminatorValue();
-                constructor.addStatement("subtype($S, $T.class)", tag != null ? tag : branch.getClassName(),
-                        dto.nestedClass(branch.getClassName()));
-            }
+        String value = dtoType.getBaseType().getDiscriminatorValue();
+        if (value != null) {
+            typeBuilder.addAnnotation(
+                    AnnotationSpec
+                            .builder(ctx.getJacksonTypes().jsonTypeName)
+                            .addMember("value", "$S", value)
+                            .build()
+            );
         }
-        for (AbstractProp prop : dtoType.getProps()) {
-            boolean ignored = isJsonIgnored(prop);
-            String getter = getterName(prop);
-            CodeBlock loaded = polymorphism == null && stateFieldName(prop, false) != null ?
-                    CodeBlock.of("obj -> (($T) obj).$L()", dto, StringUtil.identifier("is", prop.getName(), "Loaded")) :
-                    CodeBlock.of("null");
-            constructor.addStatement("property($S, $S, $L, $L, obj -> (($T) obj).$L(), $L)",
-                    prop.getName(), getter, !ignored, !ignored, dto, getter, loaded);
-        }
-        binding.addMethod(constructor.build());
-        if (polymorphism == null) {
-            MethodSpec.Builder create = MethodSpec.methodBuilder("create")
-                    .addAnnotation(Override.class)
-                    .addAnnotation(AnnotationSpec.builder(SuppressWarnings.class).addMember("value", "$S", "unchecked").build())
-                    .addModifiers(Modifier.PUBLIC)
-                    .returns(dto)
-                    .addParameter(ParameterizedTypeName.get(Map.class, String.class, Object.class), "values");
-            ClassName target = isBuildRequired() ? dto.nestedClass("Builder") : dto;
-            create.addStatement("$T target = new $T()", target, target);
-            for (AbstractProp prop : dtoType.getProps()) {
-                if (!isJsonIgnored(prop)) {
-                    create.beginControlFlow("if (values.containsKey($S))", prop.getName());
-                    create.addStatement("target.$L(($T) values.get($S))",
-                            isBuildRequired() ? prop.getName() : setterName(prop), getPropTypeName(prop).box(), prop.getName());
-                    create.endControlFlow();
-                }
-            }
-            create.addStatement(isBuildRequired() ? "return target.build()" : "return target");
-            binding.addMethod(create.build());
-        }
-        typeBuilder.addType(binding.build());
     }
 
     private boolean isPolymorphicInputRoot() {
         return dtoType.getModifiers().contains(DtoModifier.INPUT) &&
                 dtoType.getPolymorphism() != null &&
                 dtoType.getBaseType().isEntity();
+    }
+
+    private boolean hasTypeAnnotation(DtoType<ImmutableType, ImmutableProp> dtoType, ClassName annotationType) {
+        String annotationName = annotationType.reflectionName();
+        for (Anno anno : dtoType.getAnnotations()) {
+            if (anno.getQualifiedName().equals(annotationName)) {
+                return true;
+            }
+        }
+        for (AnnotationMirror annotationMirror : dtoType.getBaseType().getTypeElement().getAnnotationMirrors()) {
+            String qualifiedName = ((TypeElement) annotationMirror.getAnnotationType().asElement())
+                    .getQualifiedName()
+                    .toString();
+            if (qualifiedName.equals(annotationName)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Nullable
@@ -536,9 +592,6 @@ public class DtoGenerator {
             addApplyTo();
         } else {
             addApplyToDraft();
-            if (dtoType.hasPolymorphicFold() || isFoldBranch()) {
-                addFoldEntityType();
-            }
             addToEntity(false);
             addToEntity(true);
         }
@@ -576,6 +629,9 @@ public class DtoGenerator {
             ).generate();
         }
 
+        if (isSerializerRequired()) {
+            new SerializerGenerator(this).generate();
+        }
         if (isBuildRequired()) {
             new InputBuilderGenerator(this).generate();
         }
@@ -731,18 +787,7 @@ public class DtoGenerator {
             }
         }
         for (FoldProp<ImmutableType, ImmutableProp> foldProp : dtoType.getFoldProps()) {
-            DtoGenerator foldGenerator = new DtoGenerator(ctx, docMetadata, foldProp.getTargetType(), this, targetSimpleName(foldProp));
-            foldGenerator.addFetcherFields(foldProp.getTargetType(), cb);
-            DtoPolymorphism<ImmutableType, ImmutableProp> polymorphism = foldProp.getTargetType().getPolymorphism();
-            if (polymorphism != null) {
-                for (DtoPolymorphicBranch<ImmutableType, ImmutableProp> branch : polymorphism.getTypeBranches()) {
-                    foldGenerator.addPolymorphicTypeFetcherBranch(
-                            branch,
-                            foldGenerator.createPolymorphicBranch(branch, foldGenerator.getDtoClassName()),
-                            cb
-                    );
-                }
-            }
+            addFetcherFields(foldProp.getTargetType(), cb);
         }
     }
 
@@ -1267,6 +1312,7 @@ public class DtoGenerator {
         if (doc != null) {
             builder.addJavadoc(doc);
         }
+        boolean isBuilderRequired = isBuildRequired();
         if (prop instanceof DtoProp<?, ?>) {
             DtoProp<ImmutableType, ImmutableProp> dtoProp = asDtoProp(prop);
             if (dtoType.getModifiers().contains(DtoModifier.INPUT) &&
@@ -1274,12 +1320,24 @@ public class DtoGenerator {
                 builder.addAnnotation(org.babyfish.jimmer.apt.immutable.generator.Constants.FIXED_INPUT_FIELD_CLASS_NAME);
             }
             for (AnnotationMirror annotationMirror : dtoProp.toTailProp().getBaseProp().getAnnotations()) {
-                if (isCopyableAnnotation(annotationMirror, dtoProp.getAnnotations(), false)) {
+                if (isBuilderRequired) {
+                    String qualifiedName = ((TypeElement) annotationMirror.getAnnotationType()
+                            .asElement())
+                            .getQualifiedName()
+                            .toString();
+                    if (qualifiedName.equals(ctx.getJacksonTypes().jsonDeserialize.reflectionName())) {
+                        continue;
+                    }
+                }
+                if (isCopyableAnnotation(annotationMirror, dtoType.getAnnotations(), false)) {
                     builder.addAnnotation(AnnotationSpec.get(annotationMirror));
                 }
             }
         }
         for (Anno anno : prop.getAnnotations()) {
+            if (isBuilderRequired && anno.getQualifiedName().equals(ctx.getJacksonTypes().jsonDeserialize.reflectionName())) {
+                continue;
+            }
             if (hasElementType(anno, ElementType.FIELD)) {
                 builder.addAnnotation(annotationOf(anno));
             }
@@ -1395,15 +1453,28 @@ public class DtoGenerator {
                 getterBuilder.addAnnotation(NonNull.class);
             }
         }
+        boolean isBuilderRequired = isBuildRequired();
         if (prop instanceof DtoProp<?, ?>) {
             DtoProp<ImmutableType, ImmutableProp> dtoProp = asDtoProp(prop);
             for (AnnotationMirror annotationMirror : dtoProp.toTailProp().getBaseProp().getAnnotations()) {
+                if (isBuilderRequired) {
+                    String qualifiedName = ((TypeElement) annotationMirror.getAnnotationType()
+                            .asElement())
+                            .getQualifiedName()
+                            .toString();
+                    if (qualifiedName.equals(ctx.getJacksonTypes().jsonDeserialize.reflectionName())) {
+                        continue;
+                    }
+                }
                 if (isCopyableAnnotation(annotationMirror, dtoProp.getAnnotations(), true)) {
                     getterBuilder.addAnnotation(AnnotationSpec.get(annotationMirror));
                 }
             }
         }
         for (Anno anno : prop.getAnnotations()) {
+            if (isBuilderRequired && anno.getQualifiedName().equals(ctx.getJacksonTypes().jsonDeserialize.reflectionName())) {
+                continue;
+            }
             if (hasElementType(anno, ElementType.METHOD)) {
                 getterBuilder.addAnnotation(annotationOf(anno));
             }
@@ -1475,7 +1546,7 @@ public class DtoGenerator {
                     .returns(TypeName.BOOLEAN)
                     .addModifiers(Modifier.PUBLIC)
                     .addAnnotation(ApiIgnore.class)
-                    .addAnnotation(org.babyfish.jimmer.json.JsonIgnore.class)
+                    .addAnnotation(ctx.getJacksonTypes().jsonIgnore)
                     .addStatement("return this.$L", stateFieldName);
             typeBuilder.addMethod(isLoadedBuilder.build());
             MethodSpec.Builder setLoadedBuilder = MethodSpec
@@ -1484,19 +1555,6 @@ public class DtoGenerator {
                     .addStatement("this.$L = loaded", stateFieldName);
             typeBuilder.addMethod(setLoadedBuilder.build());
         }
-    }
-
-    boolean isJsonIgnored(AbstractProp prop) {
-        Boolean override = prop.getJsonIgnore();
-        if (override != null) {
-            return override;
-        }
-        if (prop instanceof DtoProp<?, ?>) {
-            org.babyfish.jimmer.json.JsonIgnore ignore =
-                    asDtoProp(prop).toTailProp().getBaseProp().getAnnotation(org.babyfish.jimmer.json.JsonIgnore.class);
-            return ignore != null && ignore.value();
-        }
-        return false;
     }
 
     private String doc(AbstractProp prop, boolean contentOnly) {
@@ -1546,21 +1604,18 @@ public class DtoGenerator {
         for (AbstractProp abstractProp : dtoType.getProps()) {
             if (abstractProp instanceof FoldProp<?, ?>) {
                 FoldProp<ImmutableType, ImmutableProp> foldProp = asFoldProp(abstractProp);
-                CodeBlock converter = foldProp.getTargetType().getPolymorphism() != null ?
-                        CodeBlock.of("$T.METADATA.getConverter().apply(base)", getPropTypeName(foldProp)) :
-                        CodeBlock.of("new $T(base)", getPropTypeName(foldProp));
                 if (foldProp.getNullGuardProp() != null) {
                     builder.addStatement(
-                            "this.$L = $L.get(base) != null ? $L : null",
+                            "this.$L = $L.get(base) != null ? new $T(base) : null",
                             foldProp.getName(),
                             foldNullGuardAccessorFieldName(foldProp),
-                            converter
+                            getPropTypeName(foldProp)
                     );
                 } else {
                     builder.addStatement(
-                            "this.$L = $L",
+                            "this.$L = new $T(base)",
                             foldProp.getName(),
-                            converter
+                            getPropTypeName(foldProp)
                     );
                 }
                 continue;
@@ -1621,18 +1676,8 @@ public class DtoGenerator {
     private void addApplyToDraft() {
         MethodSpec.Builder builder = MethodSpec
                 .methodBuilder("__applyTo")
-                .addModifiers(isFoldBranch() ? Modifier.PUBLIC : Modifier.PRIVATE);
-        if (isFoldBranch()) {
-            builder.addAnnotation(Override.class)
-                    .addParameter(parent.dtoType.getBaseType().getDraftClassName(), "__baseDraft")
-                    .addStatement("$T __draft = ($T)__baseDraft", dtoType.getBaseType().getDraftClassName(), dtoType.getBaseType().getDraftClassName());
-        } else {
-            builder.addParameter(dtoType.getBaseType().getDraftClassName(), "__draft");
-        }
-        DtoProp<ImmutableType, ImmutableProp> discriminatorProp = polymorphicInputDiscriminatorProp();
-        if (isFoldBranch() && isTypedPolymorphicInputBranch() && discriminatorProp != null) {
-            addTypedPolymorphicInputDiscriminatorValidation(builder, discriminatorProp);
-        }
+                .addModifiers(Modifier.PRIVATE)
+                .addParameter(dtoType.getBaseType().getDraftClassName(), "__draft");
         for (AbstractProp abstractProp : dtoType.getProps()) {
             if (abstractProp instanceof FoldProp<?, ?>) {
                 FoldProp<ImmutableType, ImmutableProp> foldProp = asFoldProp(abstractProp);
@@ -1722,13 +1767,11 @@ public class DtoGenerator {
             if (discriminatorProp != null && isTypedPolymorphicInputBranch()) {
                 addTypedPolymorphicInputDiscriminatorValidation(builder, discriminatorProp);
             }
-            if (dtoType.hasPolymorphicFold()) {
-                builder.addCode("return ($T)$T.produce(__entityType(), null, ($T<$T>)__draft -> {$>\n",
-                        dtoType.getBaseType().getClassName(), org.babyfish.jimmer.runtime.Internal.class,
-                        org.babyfish.jimmer.DraftConsumer.class, dtoType.getBaseType().getDraftClassName());
-            } else {
-                builder.addCode("return $T.$L.produce(__draft -> {$>\n", dtoType.getBaseType().getDraftClassName(), "$");
-            }
+            builder.addCode(
+                    "return $T.$L.produce(__draft -> {$>\n",
+                    dtoType.getBaseType().getDraftClassName(),
+                    "$"
+            );
             builder.addStatement("this.__applyTo(__draft)");
             if (baseIdProp != null) {
                 builder.beginControlFlow("if (id != null)");
@@ -1737,58 +1780,6 @@ public class DtoGenerator {
             }
             builder.addCode("$<});\n");
         }
-        typeBuilder.addMethod(builder.build());
-    }
-
-    private boolean isFoldTarget() {
-        return parent != null && parent.dtoType.getFoldProps().stream().anyMatch(it -> it.getTargetType() == dtoType);
-    }
-
-    private boolean isFoldBranch() {
-        return polymorphicBranch && parent.isFoldTarget();
-    }
-
-    private void addFoldEntityType() {
-        MethodSpec.Builder builder = MethodSpec.methodBuilder("__entityType")
-                .addModifiers(isFoldBranch() ? Modifier.PUBLIC : Modifier.PRIVATE)
-                .returns(Constants.RUNTIME_TYPE_CLASS_NAME);
-        if (isFoldBranch()) {
-            builder.addAnnotation(Override.class);
-        }
-        builder.addStatement("$T type = $T.get($T.class)", Constants.RUNTIME_TYPE_CLASS_NAME,
-                Constants.RUNTIME_TYPE_CLASS_NAME, dtoType.getBaseType().getClassName());
-        DtoProp<ImmutableType, ImmutableProp> discriminatorProp = polymorphicInputDiscriminatorProp();
-        if (isDefaultPolymorphicInputBranch() && discriminatorProp != null) {
-            builder.addStatement("type = null");
-            for (ImmutableType concreteType : knownConcreteTypes(dtoType.getBaseType())) {
-                String value = concreteType.getDiscriminatorValue();
-                if (value == null) {
-                    continue;
-                }
-                builder.beginControlFlow("if ($T.equals(this.$L, $T.get($T.class).getInheritanceInfo().discriminatorValue($S)))",
-                        Constants.OBJECTS_CLASS_NAME, discriminatorProp.getName(), Constants.RUNTIME_TYPE_CLASS_NAME,
-                        polymorphicRootType().getClassName(), value);
-                builder.addStatement("type = $T.get($T.class)", Constants.RUNTIME_TYPE_CLASS_NAME, concreteType.getClassName());
-                builder.endControlFlow();
-            }
-            builder.beginControlFlow("if (type == null)");
-            builder.addStatement("throw new $T($S)", IllegalArgumentException.class, "Unknown discriminator in polymorphic fold");
-            builder.endControlFlow();
-        }
-        for (FoldProp<ImmutableType, ImmutableProp> prop : dtoType.getFoldProps()) {
-            if (prop.getTargetType().getPolymorphism() == null && !prop.getTargetType().hasPolymorphicFold()) {
-                continue;
-            }
-            builder.beginControlFlow("if (this.$L != null)", prop.getName());
-            builder.addStatement("$T candidate = this.$L.__entityType()", Constants.RUNTIME_TYPE_CLASS_NAME, prop.getName());
-            builder.beginControlFlow("if (type.isAssignableFrom(candidate))");
-            builder.addStatement("type = candidate");
-            builder.nextControlFlow("else if (!candidate.isAssignableFrom(type))");
-            builder.addStatement("throw new $T($S)", IllegalArgumentException.class, "Conflicting entity types in polymorphic folds");
-            builder.endControlFlow();
-            builder.endControlFlow();
-        }
-        builder.addStatement("return type");
         typeBuilder.addMethod(builder.build());
     }
 
@@ -2677,7 +2668,7 @@ public class DtoGenerator {
         return null;
     }
 
-    boolean hasElementType(Anno anno, ElementType elementType) {
+    private boolean hasElementType(Anno anno, ElementType elementType) {
         TypeElement annoElement = ctx.getElements().getTypeElement(anno.getQualifiedName());
         if (annoElement == null) {
             throw new DtoException(
@@ -2697,7 +2688,7 @@ public class DtoGenerator {
         return false;
     }
 
-    static boolean isCopyableAnnotation(
+    private static boolean isCopyableAnnotation(
             AnnotationMirror annotationMirror,
             Collection<Anno> dtoAnnotations,
             Boolean forMethod
@@ -2707,8 +2698,6 @@ public class DtoGenerator {
             return false;
         }
         if (qualifiedName.startsWith("org.babyfish.jimmer.") &&
-                !qualifiedName.equals(org.babyfish.jimmer.json.JsonIgnore.class.getName()) &&
-                !qualifiedName.equals(org.babyfish.jimmer.json.JsonFormat.class.getName()) &&
                 !qualifiedName.startsWith("org.babyfish.jimmer.client.")) {
             return false;
         }
@@ -2965,6 +2954,19 @@ public class DtoGenerator {
             return !"null".equals(funcName) && !"notNull".equals(funcName);
         }
         return true;
+    }
+
+    private boolean isSerializerRequired() {
+        if (!dtoType.getModifiers().contains(DtoModifier.INPUT)) {
+            return false;
+        }
+        for (DtoProp<?, ?> prop : dtoType.getDtoProps()) {
+            DtoModifier inputModifier = prop.getInputModifier();
+            if (inputModifier == DtoModifier.DYNAMIC) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean isBuildRequired() {

@@ -63,7 +63,9 @@ class DtoGeneratorTest : AbstractTest() {
 
         val bookViewFile = compilation.kspSourcesDir.resolve("kotlin/org/example/dto/BookView.kt")
         assertTrue(bookViewFile.exists())
-        assertContains(bookViewFile.readText(), "public open class BookView")
+        val bookViewText = bookViewFile.readText()
+        assertContains(bookViewText, "public open class BookView")
+        assertContains(bookViewText, "val name: String")
     }
 
     @Test
@@ -244,5 +246,257 @@ class DtoGeneratorTest : AbstractTest() {
         compilation.workingDir.resolve("src/main/dto").mkdirs()
         compilation.workingDir.resolve("src/main/dto/Entity.dto").writeText(dto)
         return compilation
+    }
+
+    @Test
+    @OptIn(ExperimentalCompilerApi::class)
+    fun `type argument annotations are preserved in generated dtos`() {
+        checkTypeArgumentAnnotations(mutable = false)
+        checkTypeArgumentAnnotations(mutable = true)
+    }
+
+    @OptIn(ExperimentalCompilerApi::class)
+    private fun checkTypeArgumentAnnotations(mutable: Boolean) {
+        val compilation = prepare(
+            """
+                package org.example
+
+                import jakarta.validation.constraints.NotBlank
+                import jakarta.validation.constraints.NotEmpty
+                import jakarta.validation.constraints.Positive
+                import org.babyfish.jimmer.Scalar
+                import org.babyfish.jimmer.sql.*
+
+                @Target(AnnotationTarget.TYPE)
+                @Retention(AnnotationRetention.RUNTIME)
+                annotation class TypeOnlyMarker(val tag: String = "default")
+
+                @Entity
+                interface Book : GenericBase<@NotBlank(message = "genericItem不能为空") String> {
+                    @Id
+                    val id: Long
+
+                    val title: @NotEmpty(message = "title不能为空") @TypeOnlyMarker("title") String
+
+                    @get:NotEmpty(message = "列表不能为空")
+                    val authorNames: List<@NotBlank(message = "authorName不能为空") String>
+
+                    @Scalar
+                    val tags: List<@NotBlank(message = "tag不能为空") String>
+
+                    @Serialized
+                    val metrics: Map<@NotBlank(message = "key不能为空") String, @Positive(message = "val必须为正") Int>
+
+                    @Serialized
+                    val matrix: List<List<@NotBlank(message = "cell不能为空") String?>?>?
+
+                    @Scalar
+                    val labelArray: Array<@TypeOnlyMarker("arr") String>
+
+                    val nullableItems: List<@javax.validation.constraints.NotBlank(message = "item不能为空") String>?
+
+                    @ManyToOne
+                    val publisher: Publisher?
+                }
+            """.trimIndent(),
+            """
+                export org.example.Book
+                -> package org.example.dto
+
+                input AddBookParam {
+                    title
+                    authorNames
+                    tags
+                    metrics
+                    matrix
+                    labelArray
+                    nullableItems
+                    genericItems
+                    flat(publisher) {
+                        badges
+                    }
+                }
+
+                BookView {
+                    id
+                    title
+                    authorNames
+                    tags
+                    metrics
+                    matrix
+                    labelArray
+                    nullableItems
+                    genericItems
+                }
+
+                dynamic input DynamicBookParam {
+                    authorNames?
+                    tags
+                    metrics
+                }
+
+                fuzzy input FuzzyBookParam {
+                    authorNames
+                    tags
+                    metrics
+                }
+
+                specification BookSpec {
+                    tags
+                    valueIn(title) as titles
+                }
+            """.trimIndent()
+        )
+        compilation.sources += SourceFile.kotlin(
+            "GenericBase.kt",
+            """
+                package org.example
+
+                import org.babyfish.jimmer.Scalar
+                import org.babyfish.jimmer.sql.MappedSuperclass
+
+                @MappedSuperclass
+                interface GenericBase<T> {
+                    @Scalar
+                    val genericItems: List<T>
+                }
+            """.trimIndent()
+        )
+        compilation.sources += SourceFile.kotlin(
+            "Publisher.kt",
+            """
+                package org.example
+
+                import jakarta.validation.constraints.NotBlank
+                import org.babyfish.jimmer.sql.Entity
+                import org.babyfish.jimmer.sql.Id
+
+                @Entity
+                interface Publisher {
+                    @Id
+                    val id: Long
+
+                    val badges: List<@NotBlank(message = "badge不能为空") String>
+                }
+            """.trimIndent()
+        )
+        compilation.kspProcessorOptions = mutableMapOf(
+            "jimmer.dto.mutable" to mutable.toString(),
+            "jimmer.dto.hibernateValidatorEnhancement" to "true"
+        )
+        compilation.kotlincArguments = listOf("-Xemit-jvm-type-annotations")
+        compilation.sources += SourceFile.kotlin(
+            "Checks.kt",
+            """
+                package org.example
+
+                import jakarta.validation.Validation
+                import jakarta.validation.constraints.NotBlank
+                import org.example.dto.*
+                import org.hibernate.validator.HibernateValidator
+                import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator
+                import kotlin.test.*
+
+                fun checkTypeAnnotations() {
+                    val elemAnnotation = AddBookParam::authorNames
+                        .returnType
+                        .arguments
+                        .single()
+                        .type
+                        ?.annotations
+                        ?.filterIsInstance<NotBlank>()
+                        ?.singleOrNull()
+                    assertNotNull(elemAnnotation)
+                    assertEquals("authorName不能为空", elemAnnotation.message)
+
+                    val validator = Validation
+                        .byProvider(HibernateValidator::class.java)
+                        .configure()
+                        .messageInterpolator(ParameterMessageInterpolator())
+                        .buildValidatorFactory()
+                        .validator
+
+                    val invalidParam = AddBookParam(
+                        title = "Valid Title",
+                        authorNames = listOf("   "),
+                        tags = listOf(""),
+                        metrics = mapOf("" to -1),
+                        matrix = listOf(listOf("ok")),
+                        labelArray = arrayOf("a"),
+                        nullableItems = listOf("ok"),
+                        genericItems = listOf(" "),
+                        badges = listOf("")
+                    )
+                    val messages = validator.validate(invalidParam).map { it.message }.toSet()
+                    assertTrue("authorName不能为空" in messages, "Actual messages: ${'$'}messages")
+                    assertTrue("tag不能为空" in messages, "Actual messages: ${'$'}messages")
+                    assertTrue("key不能为空" in messages, "Actual messages: ${'$'}messages")
+                    assertTrue("val必须为正" in messages, "Actual messages: ${'$'}messages")
+                    assertTrue("genericItem不能为空" in messages, "Actual messages: ${'$'}messages")
+                    assertTrue("badge不能为空" in messages, "Actual messages: ${'$'}messages")
+
+                    val validParam = AddBookParam(
+                        title = "Valid Title",
+                        authorNames = listOf("Alice"),
+                        tags = listOf("kotlin"),
+                        metrics = mapOf("pages" to 100),
+                        matrix = listOf(listOf("cell")),
+                        labelArray = arrayOf("ok"),
+                        nullableItems = listOf("item"),
+                        genericItems = listOf("ok"),
+                        badges = listOf("top")
+                    )
+                    assertTrue(validator.validate(validParam).isEmpty())
+
+                    val invalidDynamic = DynamicBookParam(
+                        authorNames = listOf("  "),
+                        tags = listOf("ok"),
+                        metrics = mapOf("k" to 1)
+                    )
+                    val dynamicMessages = validator.validate(invalidDynamic).map { it.message }.toSet()
+                    assertTrue("authorName不能为空" in dynamicMessages, "Actual dynamic messages: ${'$'}dynamicMessages")
+                }
+            """.trimIndent()
+        )
+        val result = compilation.compile()
+        assertEquals(KotlinCompilation.ExitCode.OK, result.exitCode, result.messages)
+
+        val addBookParam = compilation.kspSourcesDir
+            .resolve("kotlin/org/example/dto/AddBookParam.kt")
+            .readText()
+        val bookView = compilation.kspSourcesDir
+            .resolve("kotlin/org/example/dto/BookView.kt")
+            .readText()
+        val dynamicBookParam = compilation.kspSourcesDir
+            .resolve("kotlin/org/example/dto/DynamicBookParam.kt")
+            .readText()
+        val fuzzyBookParam = compilation.kspSourcesDir
+            .resolve("kotlin/org/example/dto/FuzzyBookParam.kt")
+            .readText()
+        val bookSpec = compilation.kspSourcesDir
+            .resolve("kotlin/org/example/dto/BookSpec.kt")
+            .readText()
+
+        assertContains(addBookParam, """@JakartaValidationConstraintsNotBlank(message = "authorName不能为空"""")
+        assertContains(addBookParam, """@JakartaValidationConstraintsNotBlank(message = "tag不能为空"""")
+        assertContains(addBookParam, """@JakartaValidationConstraintsNotBlank(message = "key不能为空"""")
+        assertContains(addBookParam, """@Positive(message = "val必须为正"""")
+        assertContains(addBookParam, """@JakartaValidationConstraintsNotBlank(message = "cell不能为空"""")
+        assertContains(addBookParam, """@JavaxValidationConstraintsNotBlank(message = "item不能为空"""")
+        assertContains(addBookParam, """@JakartaValidationConstraintsNotBlank(message = "genericItem不能为空"""")
+        assertContains(addBookParam, """@JakartaValidationConstraintsNotBlank(message = "badge不能为空"""")
+        assertContains(addBookParam, """@TypeOnlyMarker(tag = "title") String""")
+        assertContains(addBookParam, """@TypeOnlyMarker(tag = "arr") String""")
+        assertFalse("val title:\n            @NotEmpty" in addBookParam)
+        assertFalse("val title: @NotEmpty" in addBookParam)
+        assertContains(addBookParam, "base.authorNames,")
+        assertContains(bookView, """@JakartaValidationConstraintsNotBlank(message = "authorName不能为空"""")
+        assertContains(dynamicBookParam, """@NotBlank(message = "authorName不能为空"""")
+        assertContains(dynamicBookParam, ".get<List<String>?>(base)")
+        assertContains(fuzzyBookParam, """@NotBlank(message = "authorName不能为空"""")
+        assertContains(bookSpec, """@NotBlank(message = "tag不能为空"""")
+        assertContains(bookSpec, """Collection<@TypeOnlyMarker(tag = "title") String>""")
+
+        result.classLoader.loadClass("org.example.ChecksKt").getMethod("checkTypeAnnotations").invoke(null)
     }
 }
