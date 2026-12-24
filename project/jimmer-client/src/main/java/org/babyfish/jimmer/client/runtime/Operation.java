@@ -33,6 +33,7 @@ public interface Operation {
         PATCH,
         DELETE,
         OPTIONS,
-        TRACE
+        TRACE,
+        QUERY
     }
 }

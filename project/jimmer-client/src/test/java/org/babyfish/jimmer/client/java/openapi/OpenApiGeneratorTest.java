@@ -65,7 +65,7 @@ public class OpenApiGeneratorTest {
         StringWriter writer = new StringWriter();
         generator.generate(writer);
         Assertions.assertEquals(
-                "openapi: 3.0.1\n" +
+                "openapi: 3.2.1\n" +
                         "info:\n" +
                         "  title: Book System\n" +
                         "  description: You can use this system the operate book data\n" +
@@ -90,13 +90,13 @@ public class OpenApiGeneratorTest {
                         "              $ref: '#/components/schemas/BookInput'\n" +
                         "        required: true\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: OK\n" +
                         "          content:\n" +
                         "            application/json:\n" +
                         "              schema:\n" +
                         "                $ref: '#/components/schemas/Dynamic_Book'\n" +
-                        "        500:\n" +
+                        "        '500':\n" +
                         "          description: ERROR\n" +
                         "          content:\n" +
                         "            application/json:\n" +
@@ -134,13 +134,13 @@ public class OpenApiGeneratorTest {
                         "              $ref: '#/components/schemas/BookInput'\n" +
                         "        required: true\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: OK\n" +
                         "          content:\n" +
                         "            application/json:\n" +
                         "              schema:\n" +
                         "                $ref: '#/components/schemas/Dynamic_Book'\n" +
-                        "        500:\n" +
+                        "        '500':\n" +
                         "          description: ERROR\n" +
                         "          content:\n" +
                         "            application/json:\n" +
@@ -178,13 +178,13 @@ public class OpenApiGeneratorTest {
                         "              $ref: '#/components/schemas/BookInput'\n" +
                         "        required: true\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: OK\n" +
                         "          content:\n" +
                         "            application/json:\n" +
                         "              schema:\n" +
                         "                $ref: '#/components/schemas/Dynamic_Book'\n" +
-                        "        500:\n" +
+                        "        '500':\n" +
                         "          description: ERROR\n" +
                         "          content:\n" +
                         "            application/json:\n" +
@@ -224,12 +224,14 @@ public class OpenApiGeneratorTest {
                         "            type: integer\n" +
                         "            format: int64\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: An optional complex book DTO\n" +
                         "          content:\n" +
                         "            application/json:\n" +
                         "              schema:\n" +
-                        "                $ref: '#/components/schemas/Book_BookService_COMPLEX_FETCHER'\n" +
+                        "                anyOf:\n" +
+                        "                  - $ref: '#/components/schemas/Book_BookService_COMPLEX_FETCHER'\n" +
+                        "                  - type: 'null'\n" +
                         "    delete:\n" +
                         "      tags:\n" +
                         "        - BookService\n" +
@@ -242,7 +244,7 @@ public class OpenApiGeneratorTest {
                         "            type: integer\n" +
                         "            format: int64\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: OK\n" +
                         "          content:\n" +
                         "            application/json:\n" +
@@ -291,7 +293,7 @@ public class OpenApiGeneratorTest {
                         "          schema:\n" +
                         "            type: number\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: A list of complex book DTOs\n" +
                         "          content:\n" +
                         "            application/json:\n" +
@@ -332,7 +334,7 @@ public class OpenApiGeneratorTest {
                         "          schema:\n" +
                         "            type: number\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: A list of complex book DTOs\n" +
                         "          content:\n" +
                         "            application/json:\n" +
@@ -348,7 +350,7 @@ public class OpenApiGeneratorTest {
                         "        - BookService\n" +
                         "      operationId: findSimpleBooks\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: A list of simple book DTOs\n" +
                         "          content:\n" +
                         "            application/json:\n" +
@@ -381,7 +383,7 @@ public class OpenApiGeneratorTest {
                         "            format: int32\n" +
                         "            default: 10\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: OK\n" +
                         "          content:\n" +
                         "            application/json:\n" +
@@ -403,7 +405,7 @@ public class OpenApiGeneratorTest {
                         "          schema:\n" +
                         "            type: string\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: OK\n" +
                         "          content:\n" +
                         "            application/json:\n" +
@@ -432,8 +434,9 @@ public class OpenApiGeneratorTest {
                         "          type: number\n" +
                         "        storeId:\n" +
                         "          description: 'The many-to-one association from `Book` to `BookStore`'\n" +
-                        "          nullable: true\n" +
-                        "          type: string\n" +
+                        "          anyOf:\n" +
+                        "            - type: string\n" +
+                        "            - type: 'null'\n" +
                         "        authorIds:\n" +
                         "          description: 'The many-to-many association from `Book` to `Author`'\n" +
                         "          type: array\n" +
@@ -464,8 +467,9 @@ public class OpenApiGeneratorTest {
                         "          type: number\n" +
                         "        store:\n" +
                         "          description: 'The many-to-one association from `Book` to `BookStore`'\n" +
-                        "          nullable: true\n" +
-                        "          $ref: '#/components/schemas/Dynamic_BookStore'\n" +
+                        "          anyOf:\n" +
+                        "            - $ref: '#/components/schemas/Dynamic_BookStore'\n" +
+                        "            - type: 'null'\n" +
                         "        authors:\n" +
                         "          description: 'The many-to-many association from `Book` to `Author`'\n" +
                         "          type: array\n" +
@@ -847,8 +851,9 @@ public class OpenApiGeneratorTest {
                         "          type: number\n" +
                         "        store:\n" +
                         "          description: 'The many-to-one association from `Book` to `BookStore`'\n" +
-                        "          nullable: true\n" +
-                        "          $ref: '#/components/schemas/Book_BookService_COMPLEX_FETCHER_store'\n" +
+                        "          anyOf:\n" +
+                        "            - $ref: '#/components/schemas/Book_BookService_COMPLEX_FETCHER_store'\n" +
+                        "            - type: 'null'\n" +
                         "        authors:\n" +
                         "          description: 'The many-to-many association from `Book` to `Author`'\n" +
                         "          type: array\n" +
@@ -1002,8 +1007,9 @@ public class OpenApiGeneratorTest {
                         "          type: string\n" +
                         "        store:\n" +
                         "          description: 'The many-to-one association from `Book` to `BookStore`'\n" +
-                        "          nullable: true\n" +
-                        "          $ref: '#/components/schemas/Author_BookService_AUTHOR_FETCHER_books_store'\n" +
+                        "          anyOf:\n" +
+                        "            - $ref: '#/components/schemas/Author_BookService_AUTHOR_FETCHER_books_store'\n" +
+                        "            - type: 'null'\n" +
                         "    Author_BookService_AUTHOR_FETCHER_books_store:\n" +
                         "      type: object\n" +
                         "      description: BookStore Entity\n" +
@@ -1033,7 +1039,7 @@ public class OpenApiGeneratorTest {
         StringWriter writer = new StringWriter();
         generator.generate(writer);
         Assertions.assertEquals(
-                "openapi: 3.0.1\n" +
+                "openapi: 3.2.1\n" +
                         "info:\n" +
                         "  title: '<No title>'\n" +
                         "  description: '<No Description>'\n" +
@@ -1068,7 +1074,7 @@ public class OpenApiGeneratorTest {
                         "            type: integer\n" +
                         "            format: int32\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: The static object tree with integer values.\n" +
                         "          content:\n" +
                         "            application/json:\n" +
@@ -1102,7 +1108,7 @@ public class OpenApiGeneratorTest {
                         "            format: int32\n" +
                         "            default: 10\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: The static object tree with integer values.\n" +
                         "          content:\n" +
                         "            application/json:\n" +
@@ -1123,7 +1129,7 @@ public class OpenApiGeneratorTest {
                         "            type: string\n" +
                         "            default: X\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: The fetched object tree\n" +
                         "          content:\n" +
                         "            application/json:\n" +
@@ -1135,7 +1141,7 @@ public class OpenApiGeneratorTest {
                         "        - TreeService\n" +
                         "      operationId: getSimpleRootNodes\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: OK\n" +
                         "          content:\n" +
                         "            application/json:\n" +
@@ -1163,13 +1169,13 @@ public class OpenApiGeneratorTest {
                         "            type: integer\n" +
                         "            format: int32\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: The static object tree with string values.\n" +
                         "          content:\n" +
                         "            application/json:\n" +
                         "              schema:\n" +
                         "                $ref: '#/components/schemas/Tree_String'\n" +
-                        "        500:\n" +
+                        "        '500':\n" +
                         "          description: ERROR\n" +
                         "          content:\n" +
                         "            application/json:\n" +
@@ -1188,7 +1194,7 @@ public class OpenApiGeneratorTest {
                         "            type: integer\n" +
                         "            format: int64\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: OK\n" +
                         "          content:\n" +
                         "            application/json:\n" +
@@ -1248,8 +1254,9 @@ public class OpenApiGeneratorTest {
                         "          description: |+\n" +
                         "            The many-to-one association from `TreeNode` to `TreeNode`\n" +
                         "            <p>Together with `name`, this property forms the key of the book</p>\n" +
-                        "          nullable: true\n" +
-                        "          type: string\n" +
+                        "          anyOf:\n" +
+                        "            - type: string\n" +
+                        "            - type: 'null'\n" +
                         "        childNodeIds:\n" +
                         "          description: |+\n" +
                         "            The one-to-many association from `TreeNode` to `TreeNode`,\n" +
@@ -1302,8 +1309,9 @@ public class OpenApiGeneratorTest {
                         "          description: |+\n" +
                         "            The many-to-one association from `TreeNode` to `TreeNode`\n" +
                         "            <p>Together with `name`, this property forms the key of the book</p>\n" +
-                        "          nullable: true\n" +
-                        "          $ref: '#/components/schemas/TreeNode_TreeService_TREE_NODE_DETAIL_FETCHER_parent'\n" +
+                        "          anyOf:\n" +
+                        "            - $ref: '#/components/schemas/TreeNode_TreeService_TREE_NODE_DETAIL_FETCHER_parent'\n" +
+                        "            - type: 'null'\n" +
                         "        childNodes:\n" +
                         "          description: |+\n" +
                         "            The one-to-many association from `TreeNode` to `TreeNode`,\n" +
@@ -1368,7 +1376,7 @@ public class OpenApiGeneratorTest {
         StringWriter writer = new StringWriter();
         generator.generate(writer);
         Assertions.assertEquals(
-                "openapi: 3.0.1\n" +
+                "openapi: 3.2.1\n" +
                         "info:\n" +
                         "  title: '<No title>'\n" +
                         "  description: '<No Description>'\n" +
@@ -1396,7 +1404,7 @@ public class OpenApiGeneratorTest {
                         "              input:\n" +
                         "                contentType: application/json\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: OK\n" +
                         "          content:\n" +
                         "            application/json:\n" +
@@ -1420,7 +1428,7 @@ public class OpenApiGeneratorTest {
                         "                  type: string\n" +
                         "                  format: binary\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: OK\n" +
                         "  /customer/images/{index}:\n" +
                         "    patch:\n" +
@@ -1444,7 +1452,7 @@ public class OpenApiGeneratorTest {
                         "                  type: string\n" +
                         "                  format: binary\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: OK\n" +
                         "  /customers:\n" +
                         "    get:\n" +
@@ -1457,7 +1465,7 @@ public class OpenApiGeneratorTest {
                         "          schema:\n" +
                         "            type: string\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: OK\n" +
                         "          content:\n" +
                         "            application/json:\n" +
@@ -1482,7 +1490,7 @@ public class OpenApiGeneratorTest {
                         "          schema:\n" +
                         "            type: string\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: OK\n" +
                         "components:\n" +
                         "  schemas:\n" +
@@ -1518,16 +1526,18 @@ public class OpenApiGeneratorTest {
                         "        name:\n" +
                         "          type: string\n" +
                         "        contact:\n" +
-                        "          nullable: true\n" +
-                        "          $ref: '#/components/schemas/Contact'\n" +
+                        "          anyOf:\n" +
+                        "            - $ref: '#/components/schemas/Contact'\n" +
+                        "            - type: 'null'\n" +
                         "    Contact:\n" +
                         "      type: object\n" +
                         "      properties:\n" +
                         "        email:\n" +
                         "          type: string\n" +
                         "        phone:\n" +
-                        "          nullable: true\n" +
-                        "          type: string\n",
+                        "          anyOf:\n" +
+                        "            - type: string\n" +
+                        "            - type: 'null'\n",
                 writer.toString()
         );
     }
@@ -1544,7 +1554,7 @@ public class OpenApiGeneratorTest {
         StringWriter writer = new StringWriter();
         generator.generate(writer);
         Assertions.assertEquals(
-                "openapi: 3.0.1\n" +
+                "openapi: 3.2.1\n" +
                         "info:\n" +
                         "  title: '<No title>'\n" +
                         "  description: '<No Description>'\n" +
@@ -1567,7 +1577,7 @@ public class OpenApiGeneratorTest {
                         "          schema:\n" +
                         "            type: string\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: OK\n" +
                         "          content:\n" +
                         "            application/json:\n" +
@@ -1589,7 +1599,7 @@ public class OpenApiGeneratorTest {
                         "            items:\n" +
                         "              type: string\n" +
                         "      responses:\n" +
-                        "        200:\n" +
+                        "        '200':\n" +
                         "          description: OK\n" +
                         "          content:\n" +
                         "            application/json:\n" +

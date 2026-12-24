@@ -21,7 +21,7 @@ public class OpenApiGenerator {
 
     private final ServiceNameManager serviceNameManager = new ServiceNameManager();
 
-    private final OperationNameManager operationNameManager = new OperationNameManager();
+    private final Namespace operationNames = new Namespace();
 
     private final TypeNameManager typeNameManager;
 
@@ -40,7 +40,7 @@ public class OpenApiGenerator {
 
     public void generate(Appendable writer) {
         YmlWriter ymlWriter = new YmlWriter(writer);
-        ymlWriter.prop("openapi", "3.0.1");
+        ymlWriter.prop("openapi", "3.2.1");
         generateInfo(ymlWriter);
         generateSecurity(ymlWriter);
         generateServers(ymlWriter);
@@ -135,9 +135,10 @@ public class OpenApiGenerator {
         writer.object("paths", ()-> {
             for (Map.Entry<String, List<Operation>> e : metadata.getPathMap().entrySet()) {
                 writer.object(e.getKey(), () -> {
-                    for (Operation operation : e.getValue()) {
+                    // The path map contains one entry per method for a multi-method operation.
+                    for (Operation operation : new LinkedHashSet<>(e.getValue())) {
                         for (Operation.HttpMethod method : operation.getHttpMethods()) {
-                            writer.object(method.name().toLowerCase(), () -> {
+                            writer.object(method.name().toLowerCase(Locale.ROOT), () -> {
                                 generateOperation(operation, writer);
                             });
                         }
@@ -154,7 +155,7 @@ public class OpenApiGenerator {
                 writer.code(serviceNameManager.get(operation.getDeclaringService()));
             });
         });
-        writer.prop("operationId", operationNameManager.get(operation));
+        writer.prop("operationId", operationNames.allocate(operation.getName()));
         List<Parameter> httpParameters = operation.getParameters().stream()
                 .filter(it -> !it.isRequestBody() && it.getRequestPart() == null)
                 .collect(Collectors.toList());
@@ -188,7 +189,8 @@ public class OpenApiGenerator {
                                     Description.of(Doc.paramOf(operation.getDoc(), parameter.getName()))
                             );
                             writer.object("schema", () -> {
-                                this.generateType(parameter.getType(), writer);
+                                // An optional header or URL parameter may be omitted.
+                                this.generateType(NullableTypeImpl.unwrap(parameter.getType()), writer);
                                 writer.prop("default", parameter.getDefaultValue());
                             });
                         });
@@ -207,7 +209,7 @@ public class OpenApiGenerator {
                                 }
                                 writer.description(Description.of(doc));
                                 writer.object("schema", () -> {
-                                    this.generateType(property.getType(), writer);
+                                    this.generateType(NullableTypeImpl.unwrap(property.getType()), writer);
                                 });
                             });
                         }
@@ -257,7 +259,7 @@ public class OpenApiGenerator {
                             writer.object("properties", () -> {
                                 for (Parameter parameter : requestPartParameters) {
                                     writer.object(parameter.getName(), () -> {
-                                        generateType(parameter.getType(), writer);
+                                        generateType(NullableTypeImpl.unwrap(parameter.getType()), writer);
                                     });
                                 }
                             });
@@ -295,7 +297,11 @@ public class OpenApiGenerator {
                         generateType(((MapType)type).getValueType(), writer);
                     });
         } else if (type instanceof NullableType) {
-            generateType(((NullableType)type).getTargetType(), writer);
+            Type target = ((NullableType) type).getTargetType();
+            writer.list("anyOf", () -> {
+                writer.listItem(() -> generateType(target, writer));
+                writer.listItem(() -> writer.code("type: 'null'\n"));
+            });
         } else if (type instanceof EnumType) {
             writer.prop("type", "string");
             writer.list("enum", () -> {
@@ -352,7 +358,7 @@ public class OpenApiGenerator {
                     .add(exceptionType);
         }
         writer.object("responses", () -> {
-            writer.object("200", () -> {
+            writer.object("'200'", () -> {
                 String returnDoc = operation.getDoc() != null ? operation.getDoc().getReturnValue() : null;
                 writer.description(Description.of(returnDoc != null ? returnDoc : "OK"));
                 if (operation.getReturnType() != null) {
@@ -366,7 +372,7 @@ public class OpenApiGenerator {
                 }
             });
             for (Map.Entry<Integer, List<ObjectType>> e : exceptionTypeMap.entrySet()) {
-                writer.object(e.getKey().toString(), () -> {
+                writer.object("'" + e.getKey() + "'", () -> {
                     List<ObjectType> exceptionTypes = e.getValue();
                     writer.prop("description", "ERROR");
                     writer.object("content", () -> {
@@ -443,9 +449,6 @@ public class OpenApiGenerator {
                             doc = Doc.propertyOf(type.getDoc(), property.getName());
                         }
                         writer.description(Description.of(doc));
-                        if (property.getType() instanceof NullableType) {
-                            writer.prop("nullable", "true");
-                        }
                         generateType(property.getType(), writer);
                     });
                 }
@@ -477,17 +480,6 @@ public class OpenApiGenerator {
 
         public String get(Service service) {
             return nameMap.computeIfAbsent(service, it -> namespace.allocate(it.getJavaType().getSimpleName()));
-        }
-    }
-
-    private static class OperationNameManager {
-
-        private final Map<Operation, String> nameMap = new LinkedHashMap<>();
-
-        private final Namespace namespace = new Namespace();
-
-        public String get(Operation operation) {
-            return nameMap.computeIfAbsent(operation, it -> namespace.allocate(it.getName()));
         }
     }
 
