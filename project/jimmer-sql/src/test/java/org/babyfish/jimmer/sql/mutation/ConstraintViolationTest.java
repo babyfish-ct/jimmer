@@ -23,6 +23,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -1809,6 +1810,39 @@ public class ConstraintViolationTest extends AbstractMutationTest {
                     });
                 }
         );
+    }
+
+    @Test
+    public void testTranslatedExceptionKeepsSqlException() {
+        TreeNode treeNode1 = TreeNodeDraft.$.produce(draft -> {
+            draft.setId(50L);
+            draft.setName("Root2");
+            draft.setParent(null);
+        });
+        TreeNode treeNode2 = TreeNodeDraft.$.produce(draft -> {
+            draft.setId(1L);
+            draft.setName("Root3");
+            draft.setParent(null);
+        });
+        jdbc(con -> assertSqlExceptionKept(() ->
+                getSqlClient()
+                        .saveCommand(treeNode2)
+                        .setMode(SaveMode.INSERT_ONLY)
+                        .execute(con)
+        ));
+        jdbc(con -> assertSqlExceptionKept(() ->
+                getSqlClient()
+                        .saveEntitiesCommand(Arrays.asList(treeNode1, treeNode2))
+                        .setMode(SaveMode.INSERT_ONLY)
+                        .execute(con)
+        ));
+    }
+
+    private static void assertSqlExceptionKept(Executable executable) {
+        SaveException.NotUnique ex = Assertions.assertThrows(SaveException.NotUnique.class, executable);
+        Assertions.assertEquals(1, ex.getSuppressed().length);
+        SQLException sqlException = Assertions.assertInstanceOf(SQLException.class, ex.getSuppressed()[0]);
+        Assertions.assertTrue(sqlException.getSQLState().startsWith("23"));
     }
 
     private static class IllegalTargetIdTranslatorImpl implements ExceptionTranslator<SaveException.IllegalTargetId> {
