@@ -2741,6 +2741,8 @@ class Operator {
         Exception investigateEx = investigator.investigate();
         if (investigateEx == null) {
             investigateEx = ex;
+        } else {
+            investigateEx.addSuppressed(ex);
         }
         return convertFinalException(investigateEx, args);
     }
@@ -2770,6 +2772,8 @@ class Operator {
         Exception investigateEx = investigator.investigate();
         if (investigateEx == null) {
             investigateEx = bue;
+        } else {
+            investigateEx.addSuppressed(bue);
         }
         return convertFinalException(investigateEx, ctx);
     }
