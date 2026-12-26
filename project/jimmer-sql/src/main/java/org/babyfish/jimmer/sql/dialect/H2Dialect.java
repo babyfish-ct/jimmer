@@ -336,9 +336,9 @@ public class H2Dialect extends DefaultDialect {
             @Nullable Ast startAst
     ) {
         builder.sql("locate(")
-                .ast(expressionAst, currentPrecedence)
+                .ast(subStrAst, currentPrecedence)
                 .sql(", ")
-                .ast(subStrAst, currentPrecedence);
+                .ast(expressionAst, currentPrecedence);
         if (startAst != null) {
             builder.sql(", ").ast(startAst, currentPrecedence);
         }

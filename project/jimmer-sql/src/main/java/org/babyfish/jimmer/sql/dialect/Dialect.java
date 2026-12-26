@@ -529,9 +529,9 @@ public interface Dialect extends SqlTypeStrategy {
             );
         }
         builder.sql("position(")
-                .ast(expressionAst, currentPrecedence)
-                .sql(" in ")
                 .ast(subStrAst, currentPrecedence)
+                .sql(" in ")
+                .ast(expressionAst, currentPrecedence)
                 .sql(")");
     }
 

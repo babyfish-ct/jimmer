@@ -168,7 +168,7 @@ public class OracleDialect extends DefaultDialect {
         // case
         //     when lengthAst <= 0 then ''
         //     when lengthAst >= length(expressionAst) then expressionAst
-        //     else substring(1, lengthAst)
+        //     else substr(expressionAst, 1, lengthAst)
         // end
         builder.sql("case when ")
                 .ast(lengthAst, currentPrecedence)
@@ -179,7 +179,9 @@ public class OracleDialect extends DefaultDialect {
                 .ast(expressionAst, currentPrecedence)
                 .sql(") then ")
                 .ast(expressionAst, currentPrecedence)
-                .sql(" else substring(1, ")
+                .sql(" else substr(")
+                .ast(expressionAst, currentPrecedence)
+                .sql(", 1, ")
                 .ast(lengthAst, currentPrecedence)
                 .sql(") end");
     }
@@ -194,7 +196,7 @@ public class OracleDialect extends DefaultDialect {
         // case
         //     when lengthAst <= 0 then ''
         //     when lengthAst >= length(expressionAst) then expressionAst
-        //     else substring(1, -lengthAst)
+        //     else substr(expressionAst, -lengthAst)
         // end
         builder.sql("case when ")
                 .ast(lengthAst, currentPrecedence)
@@ -205,7 +207,9 @@ public class OracleDialect extends DefaultDialect {
                 .ast(expressionAst, currentPrecedence)
                 .sql(") then ")
                 .ast(expressionAst, currentPrecedence)
-                .sql(" else substring(1, -")
+                .sql(" else substr(")
+                .ast(expressionAst, currentPrecedence)
+                .sql(", -")
                 .ast(lengthAst, currentPrecedence)
                 .sql(") end");
     }
