@@ -1,0 +1,6 @@
+export org.babyfish.jimmer.sql.kt.model.embedded.Ticket
+    -> package org.babyfish.jimmer.sql.kt.model.embedded.dto
+
+TicketView {
+    number
+}

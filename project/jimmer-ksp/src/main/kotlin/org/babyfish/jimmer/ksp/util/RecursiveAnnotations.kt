@@ -29,7 +29,7 @@ private fun collectAnnotationTypes(
     if (!ctx.push(qualifiedName)) {
         return
     }
-    for (subAnno in annotation.annotationType.annotations) {
+    for (subAnno in declaration.annotations) {
         collectAnnotationTypes(subAnno, ctx)
     }
     ctx.pop()
