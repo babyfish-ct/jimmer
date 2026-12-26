@@ -59,6 +59,26 @@ public class TableUsageCollector extends TableUsageVisitor {
                 JoinedTypeBranchTableUsages.EMPTY;
     }
 
+    /**
+     * Mutation statements are rendered without query analysis, so the additional
+     * JOINED-inheritance stage tables required by joined (non-root) tables are
+     * exported to the AST context, where the renderer can find them.
+     * The stage tables of the mutation root table are rendered by the mutation itself.
+     */
+    public void applyJoinedTypeStageTablesTo(AstContext astContext) {
+        Map<TableImplementor<?>, Set<ImmutableType>> requirements = joinedTypeBranchTableRequirements;
+        if (requirements == null) {
+            return;
+        }
+        for (Map.Entry<TableImplementor<?>, Set<ImmutableType>> e : requirements.entrySet()) {
+            if (e.getKey().getParent() != null) {
+                for (ImmutableType stageType : e.getValue()) {
+                    astContext.useJoinedTypeStageTable(e.getKey(), stageType);
+                }
+            }
+        }
+    }
+
     public boolean isJoinedTypeBranchTableRequired(TableImplementor<?> table) {
         Map<TableImplementor<?>, Set<ImmutableType>> requirements = joinedTypeBranchTableRequirements;
         return requirements != null && requirements.containsKey(table);

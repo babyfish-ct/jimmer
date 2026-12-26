@@ -313,9 +313,11 @@ public interface TableImplementor<E> extends TableEx<E>, Ast, TableSelection, Ta
                     queryRenderContext.isJoinedTypeBranchTableRequired(table, stageType);
         }
         AstContext astContext = builder.getAstContext();
-        return stageType == table.getImmutableType() &&
-                astContext != null &&
-                astContext.isJoinedTypeBranchTableRendered(table);
+        if (astContext == null) {
+            return false;
+        }
+        return (stageType == table.getImmutableType() && astContext.isJoinedTypeBranchTableRendered(table)) ||
+                astContext.getJoinedTypeStageTypes(table).contains(stageType);
     }
 
     /**

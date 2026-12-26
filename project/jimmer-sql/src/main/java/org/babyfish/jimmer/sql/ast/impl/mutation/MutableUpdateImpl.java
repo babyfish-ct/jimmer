@@ -859,6 +859,7 @@ public class MutableUpdateImpl
             TableUsages tableUsages = visitor.toTableUsages();
             tableUsages.applyUsedStatesTo(astContext);
             tableUsages.allocateAndBindAliases(astContext);
+            visitor.applyJoinedTypeStageTablesTo(astContext);
             Collection<ImmutableType> joinedTypeStageTypes = joinedTypeStageTypes(visitor);
             Map<ImmutableType, String> joinedTypeStageAliasMap =
                     joinedTypeStageAliasMap(builder, joinedTypeStageTypes, physicalType);
@@ -984,6 +985,7 @@ public class MutableUpdateImpl
             TableUsages tableUsages = visitor.toTableUsages();
             tableUsages.applyUsedStatesTo(astContext);
             tableUsages.allocateAndBindAliases(astContext);
+            visitor.applyJoinedTypeStageTablesTo(astContext);
             TableImplementor<?> table = getTableLikeImplementor();
             MetadataStrategy strategy = builder.getAstContext().getSqlClient().getMetadataStrategy();
             builder.enter(SqlBuilder.ScopeType.SELECT);

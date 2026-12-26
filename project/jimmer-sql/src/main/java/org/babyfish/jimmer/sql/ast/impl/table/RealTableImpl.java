@@ -329,9 +329,9 @@ class RealTableImpl extends AbstractDataManager<RealTable.Key, RealTable> implem
                 builder.sql(" and ");
                 ((Ast) filterPredicate).renderTo(builder);
             }
+            ImmutableType mainType = tableImplementor.joinedTypeMainTableType();
+            QueryRenderContext queryRenderContext = builder.getQueryRenderContext();
             if (mode == TableImplementor.RenderMode.NORMAL) {
-                ImmutableType mainType = tableImplementor.joinedTypeMainTableType();
-                QueryRenderContext queryRenderContext = builder.getQueryRenderContext();
                 if (mainType != null && queryRenderContext != null) {
                     renderJoinedTypeQueryStageJoins(
                             builder,
@@ -343,6 +343,22 @@ class RealTableImpl extends AbstractDataManager<RealTable.Key, RealTable> implem
                             joinedTypeQueryStageJoinType()
                     );
                 }
+            }
+            if (mainType != null &&
+                    queryRenderContext == null &&
+                    (mode == TableImplementor.RenderMode.NORMAL ||
+                            mode == TableImplementor.RenderMode.DEEPER_JOIN_ONLY)) {
+                // Mutation statements are rendered without query analysis,
+                // their stage tables are registered in the AST context.
+                renderJoinedTypeQueryStageJoins(
+                        builder,
+                        tableImplementor,
+                        mainType,
+                        builder.alias(this),
+                        builder.getAstContext().getSqlClient().getMetadataStrategy(),
+                        builder.getAstContext().getJoinedTypeStageTypes(tableImplementor),
+                        joinedTypeQueryStageJoinType()
+                );
             }
         }
     }

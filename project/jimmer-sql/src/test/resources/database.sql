@@ -31,6 +31,7 @@ drop table ml_joined_vehicle if exists;
 drop table ml_joined_vehicle_owner if exists;
 drop table ml_joined_asset if exists;
 drop table ml_single_asset if exists;
+drop table logical_joined_org_project if exists;
 drop table logical_joined_person if exists;
 drop table logical_joined_organization if exists;
 drop table logical_joined_client if exists;
@@ -547,6 +548,16 @@ create table logical_joined_person(
             references logical_joined_client(id)
 );
 
+create table logical_joined_org_project(
+    id bigint not null,
+    name varchar(50) not null,
+    organization_id bigint not null,
+    constraint pk_logical_joined_org_project primary key(id),
+    constraint fk_logical_joined_org_project__organization
+        foreign key(organization_id)
+            references logical_joined_organization(id)
+);
+
 insert into ml_single_asset(id, asset_type, name, manufacturer, seat_count)
     values(700, 'CAR', 'Single Car', 'Toyota', 5);
 insert into ml_single_asset(id, asset_type, name, manufacturer, payload)
@@ -685,6 +696,8 @@ insert into logical_joined_client(id, client_type, name, deleted)
     values(501, 'Person', 'Logical Alice', false);
 insert into logical_joined_person(id, first_name, last_name)
     values(501, 'Alice', 'Smith');
+insert into logical_joined_org_project(id, name, organization_id)
+    values(510, 'Logical Globex project', 500);
 
 create table B.TABLE_B(
     id bigint not null primary key,

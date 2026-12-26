@@ -38,6 +38,8 @@ public class AstContext extends AbstractIdentityDataManager<RealTable, TableUsed
 
     private JoinedTypeBranchTableFrame joinedTypeBranchTableFrame;
 
+    private Map<TableImplementor<?>, Set<ImmutableType>> joinedTypeStageTableMap;
+
     private final QueryRenderMode queryRenderMode;
 
     private int modCount;
@@ -223,6 +225,28 @@ public class AstContext extends AbstractIdentityDataManager<RealTable, TableUsed
             }
         }
         return false;
+    }
+
+    /**
+     * Registers an additional JOINED-inheritance stage table that must be joined
+     * to an associated table when a mutation statement is rendered without
+     * query analysis.
+     */
+    public void useJoinedTypeStageTable(TableImplementor<?> table, ImmutableType stageType) {
+        Map<TableImplementor<?>, Set<ImmutableType>> map = joinedTypeStageTableMap;
+        if (map == null) {
+            joinedTypeStageTableMap = map = new IdentityHashMap<>();
+        }
+        map.computeIfAbsent(table, it -> new LinkedHashSet<>()).add(stageType);
+    }
+
+    public Set<ImmutableType> getJoinedTypeStageTypes(TableImplementor<?> table) {
+        Map<TableImplementor<?>, Set<ImmutableType>> map = joinedTypeStageTableMap;
+        if (map == null) {
+            return Collections.emptySet();
+        }
+        Set<ImmutableType> stageTypes = map.get(table);
+        return stageTypes != null ? stageTypes : Collections.emptySet();
     }
 
     public boolean isQueryWithoutSortingAndPaging() {
