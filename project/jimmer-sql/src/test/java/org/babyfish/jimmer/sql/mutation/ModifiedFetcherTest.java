@@ -1,5 +1,6 @@
 package org.babyfish.jimmer.sql.mutation;
 
+import org.babyfish.jimmer.sql.JSqlClient;
 import org.babyfish.jimmer.sql.ast.mutation.BatchSaveResult;
 import org.babyfish.jimmer.sql.ast.mutation.QueryReason;
 import org.babyfish.jimmer.sql.ast.mutation.SaveMode;
@@ -17,7 +18,12 @@ import org.babyfish.jimmer.sql.model.*;
 import org.babyfish.jimmer.sql.model.hr.*;
 import org.babyfish.jimmer.sql.model.hr.dto.DepartmentCompositeView;
 import org.babyfish.jimmer.sql.model.hr.dto.EmployeeView;
+import org.babyfish.jimmer.sql.model.time.TimeRow;
+import org.babyfish.jimmer.sql.model.time.TimeRowDraft;
+import org.babyfish.jimmer.sql.model.time.TimeRowFetcher;
+import org.babyfish.jimmer.sql.model.time.TimeRowTable;
 import org.babyfish.jimmer.sql.runtime.LogicalDeletedBehavior;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -26,6 +32,7 @@ import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -1416,6 +1423,86 @@ public class ModifiedFetcherTest extends AbstractMutationTest {
                                     "--->\"account\":\"pg-tom\"," +
                                     "--->\"description\":\"description_001\"" +
                                     "}"
+                    );
+                }
+        );
+    }
+
+    @Test
+    public void testIssue1542BatchUpdateOnlyReturnDraftWithTemporalValuesByPostgres() {
+        NativeDatabases.assumeNativeDatabase();
+
+        LocalDateTime localDateTime = LocalDateTime.of(2026, 12, 15, 13, 35, 33);
+        connectAndExpect(
+                NativeDatabases.POSTGRES_DATA_SOURCE,
+                con -> {
+                    JSqlClient sqlClient = getSqlClient(it -> it.setDialect(new PostgresDialect()));
+                    List<TimeRow> modifiedEntities = sqlClient
+                            .saveEntitiesCommand(
+                                    Arrays.asList(
+                                            TimeRowDraft.$.produce(draft -> {
+                                                draft.setId(1L);
+                                                draft.setValue1(java.sql.Timestamp.valueOf(localDateTime));
+                                                draft.setValue2(java.sql.Date.valueOf(localDateTime.toLocalDate()));
+                                                draft.setValue3(java.sql.Time.valueOf(localDateTime.toLocalTime()));
+                                                draft.setValue4(java.sql.Timestamp.valueOf(localDateTime));
+                                                draft.setValue5(localDateTime.toLocalDate());
+                                                draft.setValue6(localDateTime.toLocalTime());
+                                                draft.setValue7(localDateTime);
+                                            }),
+                                            TimeRowDraft.$.produce(draft -> {
+                                                draft.setId(2L);
+                                                draft.setValue1(java.sql.Timestamp.valueOf(localDateTime.plusHours(1)));
+                                                draft.setValue2(java.sql.Date.valueOf(localDateTime.toLocalDate()));
+                                                draft.setValue3(java.sql.Time.valueOf(localDateTime.toLocalTime().plusHours(1)));
+                                                draft.setValue4(java.sql.Timestamp.valueOf(localDateTime.plusHours(1)));
+                                                draft.setValue5(localDateTime.toLocalDate());
+                                                draft.setValue6(localDateTime.toLocalTime().plusHours(1));
+                                                draft.setValue7(localDateTime.plusHours(1));
+                                            })
+                                    )
+                            ).setMode(SaveMode.UPDATE_ONLY)
+                            .execute(
+                                    con,
+                                    TimeRowFetcher.$.value7().value8()
+                            )
+                            .getItems()
+                            .stream()
+                            .map(BatchSaveResult.Item::getModifiedEntity)
+                            .collect(Collectors.toList());
+                    for (TimeRow modifiedEntity : modifiedEntities) {
+                        Assertions.assertNotNull(modifiedEntity.value8());
+                    }
+                    TimeRowTable table = TimeRowTable.$;
+                    return sqlClient
+                            .createQuery(table)
+                            .orderBy(table.id())
+                            .select(table.value7())
+                            .execute(con);
+                },
+                ctx -> {
+                    ctx.statement(it -> {
+                        it.sql(
+                                "update TIME_ROW tb_1_ " +
+                                        "set VALUE1 = tb_2_.VALUE1, VALUE2 = tb_2_.VALUE2, VALUE3 = tb_2_.VALUE3, " +
+                                        "VALUE4 = tb_2_.VALUE4, VALUE5 = tb_2_.VALUE5, VALUE6 = tb_2_.VALUE6, " +
+                                        "VALUE7 = tb_2_.VALUE7 " +
+                                        "from (values" +
+                                        "--->(?, cast(? as timestamp), cast(? as date), cast(? as time), cast(? as timestamp), cast(? as date), cast(? as time), cast(? as timestamp)), " +
+                                        "--->(?, cast(? as timestamp), cast(? as date), cast(? as time), cast(? as timestamp), cast(? as date), cast(? as time), cast(? as timestamp))" +
+                                        ") " +
+                                        "tb_2_(ID, VALUE1, VALUE2, VALUE3, VALUE4, VALUE5, VALUE6, VALUE7) " +
+                                        "where tb_1_.ID = tb_2_.ID " +
+                                        "returning tb_1_.ID, tb_1_.VALUE8"
+                        );
+                    });
+                    ctx.statement(it -> {
+                        it.sql(
+                                "select tb_1_.VALUE7 from TIME_ROW tb_1_ order by tb_1_.ID asc"
+                        );
+                    });
+                    ctx.value(
+                            "[2026-12-15T13:35:33, 2026-12-15T14:35:33]"
                     );
                 }
         );
