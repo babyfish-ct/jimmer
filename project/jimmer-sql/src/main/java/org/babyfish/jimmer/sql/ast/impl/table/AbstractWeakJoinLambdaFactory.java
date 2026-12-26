@@ -173,7 +173,7 @@ public abstract class AbstractWeakJoinLambdaFactory {
         MethodNode methodNode;
 
         protected ClassVisitorImpl(String methodName) {
-            super(Opcodes.ASM5);
+            super(Opcodes.ASM9);
             this.methodName = methodName;
         }
 
