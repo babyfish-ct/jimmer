@@ -118,7 +118,11 @@ object JimmerDdlCompiler {
         }
         val statements = buildRenameTableStatements(renameOperations, settings) +
             AutoDdlDialects.require(settings.databaseType).render(operations) +
-            buildPostgreSqlNullabilityRepairStatements(schema, settings)
+            if (changePlan.previous.isEmpty) {
+                buildPostgreSqlNullabilityRepairStatements(schema, settings)
+            } else {
+                emptyList()
+            }
         return JimmerDdlCompilePlan(
             statements = statements,
             snapshotSchema = operationPlan.snapshotSchema ?: schema,

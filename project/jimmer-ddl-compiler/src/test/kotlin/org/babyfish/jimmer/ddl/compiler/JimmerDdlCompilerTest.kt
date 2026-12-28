@@ -876,6 +876,43 @@ class JimmerDdlCompilerTest {
     }
 
     @Test
+    fun `postgresql nullability repair is only emitted without a previous snapshot`() {
+        val outputDir = createTempDirectory(prefix = "jimmer-ddl-test")
+            .toFile()
+            .resolve("build/generated/jimmer-ddl/main/resources/db/migration")
+        val settings = JimmerDdlCompilerSettings(
+            databaseType = DatabaseType.POSTGRESQL,
+            outputFormat = JimmerDdlOutputFormat.PLAIN,
+            outputDir = outputDir.absolutePath,
+            compareDatabase = false,
+        )
+        val first = JimmerDdlCompiler.compile(
+            classes = listOf(bookEntity()),
+            settings = settings,
+        )
+        assertContains(first.sql, """ALTER TABLE "book" ALTER COLUMN "subtitle" DROP NOT NULL;""")
+        JimmerDdlEntityTableSnapshot.writeSnapshot(
+            entities = first.entities,
+            schema = first.schema,
+            settings = settings,
+        )
+
+        val added = JimmerDdlCompiler.compile(
+            classes = listOf(bookEntity(extraField = true)),
+            settings = settings,
+        )
+        assertContains(added.sql, """ALTER TABLE "book" ADD COLUMN IF NOT EXISTS "summary" TEXT;""")
+        assertFalse("DROP NOT NULL" in added.sql, added.sql)
+
+        val becameNullable = JimmerDdlCompiler.compile(
+            classes = listOf(bookEntity(titleNullable = true)),
+            settings = settings,
+        )
+        assertContains(becameNullable.sql, """ALTER TABLE "book" ALTER COLUMN "title" DROP NOT NULL;""")
+        assertFalse("""ALTER COLUMN "subtitle" DROP NOT NULL""" in becameNullable.sql, becameNullable.sql)
+    }
+
+    @Test
     fun `generated snapshot is staged under generated resources instead of source snapshot`() {
         val projectDir = createTempDirectory(prefix = "jimmer-ddl-test")
             .toFile()
@@ -998,6 +1035,7 @@ class JimmerDdlCompilerTest {
         extraField: Boolean = false,
         titleTypeName: String = "String",
         titleColumnName: String = "title",
+        titleNullable: Boolean = false,
     ): TestClass {
         return TestClass(
             simpleName = simpleName,
@@ -1015,6 +1053,7 @@ class JimmerDdlCompilerTest {
                     type = TestType(titleTypeName),
                     typeName = titleTypeName,
                     annotations = listOf(column(titleColumnName)),
+                    isNullable = titleNullable,
                     columnName = titleColumnName,
                 ),
                 TestField(
