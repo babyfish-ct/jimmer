@@ -3,7 +3,7 @@ plugins {
 }
 
 dependencies {
-    api(projects.jimmerSql)
+    api(projects.jimmerSqlKotlin)
     api(projects.jimmerSqlTest.jimmerSqlTestModelBase)
 
     compileOnly(libs.lombok)

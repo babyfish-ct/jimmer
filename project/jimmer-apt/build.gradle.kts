@@ -4,7 +4,7 @@ plugins {
 
 dependencies {
     implementation(projects.jimmerMapstructApt)
-    implementation(projects.jimmerCore)
+    implementation(projects.jimmerCoreKotlin)
     implementation(projects.jimmerDtoCompiler)
     runtimeOnly(projects.jimmerJsonJackson2)
 
@@ -12,7 +12,7 @@ dependencies {
     implementation(libs.intellij.annotations)
     implementation(libs.javapoet)
 
-    testImplementation(projects.jimmerSql)
+    testImplementation(projects.jimmerSqlKotlin)
 }
 
 tasks.test {

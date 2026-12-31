@@ -3,7 +3,7 @@ plugins {
 }
 
 dependencies {
-    api(projects.jimmerCore)
+    api(projects.jimmerCoreKotlin)
     api(libs.jackson3.databind)
     implementation(libs.jackson3.module.kotlin)
 }

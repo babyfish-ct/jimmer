@@ -114,7 +114,7 @@ class ImplementorGenerator(
                                         PROP_ID_CLASS_NAME
                                     )
                                     .initializer(
-                                        "%T.type.getProp(%S).getManyToManyViewBaseDeeperProp().getId()",
+                                        "%T.type.getProp(%S).manyToManyViewBaseDeeperProp!!.id",
                                         type.draftClassName("$"),
                                         prop.name
                                     )

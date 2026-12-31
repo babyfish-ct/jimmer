@@ -1,36 +1,54 @@
 plugins {
-    `kotlin-publish-convention`
+    `kotlin-multiplatform-publish-convention`
     `dokka-convention`
-    `ksp-convention`
-}
-
-dependencies {
-    testImplementation(projects.jimmerJsonJackson2)
-    testImplementation(projects.jimmerJsonJackson3)
-    api(projects.jimmerCore)
-    implementation(libs.kotlin.stdlib)
-
-    testAnnotationProcessor(projects.jimmerApt)
-    testImplementation(libs.kotlin.test)
-    testImplementation(libs.mapstruct)
-    testImplementation(libs.javax.validation.api)
-
-    testImplementation(libs.jackson.annotations)
-    testRuntimeOnly(libs.bundles.jackson)
-
-    kspTest(projects.jimmerKsp)
+    `ksp-multiplatform-convention`
+    alias(libs.plugins.buildconfig)
 }
 
 kotlin {
-    sourceSets.test {
-        kotlin.srcDir("build/generated/ksp/test/kotlin")
+    sourceSets {
+        named("jvmMain") {
+            dependencies {
+                api(libs.asm)
+                api(libs.asm.tree)
+                api(libs.jspecify)
+                api(libs.kotlin.reflect)
+                implementation(libs.javax.validation.api)
+                implementation(libs.kotlin.stdlib)
+            }
+        }
+        named("jvmTest") {
+            dependencies {
+                implementation(libs.kotlin.test)
+                implementation(libs.mapstruct)
+                implementation(libs.javax.validation.api)
+                implementation(libs.jackson.annotations)
+                implementation(projects.jimmerJsonJackson2)
+                implementation(projects.jimmerJsonJackson3)
+                runtimeOnly(libs.bundles.jackson)
+            }
+            kotlin.srcDir("build/generated/ksp/jvm/jvmTest/kotlin")
+        }
     }
+}
+
+dependencies {
+    add("jvmTestAnnotationProcessor", projects.jimmerApt)
+    add("kspJvmTest", projects.jimmerKsp)
 }
 
 ksp {
     arg("jimmer.source.excludes", "org.babyfish.jimmer.kt.model.JavaData")
 }
 
-tasks.test {
-    useJUnit()
+buildConfig {
+    val versionParts = (project.version as String).split('.')
+    packageName("org.babyfish.jimmer")
+    className("JimmerVersion")
+    buildConfigField("int", "major", versionParts[0])
+    buildConfigField("int", "minor", versionParts[1])
+    buildConfigField("int", "patch", versionParts[2])
+    useKotlinOutput {
+        internalVisibility = false
+    }
 }

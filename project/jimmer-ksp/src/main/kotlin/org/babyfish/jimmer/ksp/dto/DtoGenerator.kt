@@ -2425,9 +2425,9 @@ class DtoGenerator private constructor(
             if (prop.toTailProp().getBaseProp()
                     .isAssociation(true)
             ) {
-                "getAssociatedIdConverter<Any, Any>($forList)"
+                "getAssociatedIdConverter<Any?, Any?>($forList)"
             } else {
-                "getConverter<Any, Any>()"
+                "getConverter<Any?, Any?>()"
             }
         )
     }

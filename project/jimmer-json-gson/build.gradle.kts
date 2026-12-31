@@ -3,6 +3,6 @@ plugins {
 }
 
 dependencies {
-    api(projects.jimmerCore)
+    api(projects.jimmerCoreKotlin)
     api(libs.gson)
 }

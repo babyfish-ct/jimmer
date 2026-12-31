@@ -3,6 +3,6 @@ plugins {
 }
 
 dependencies {
-    api(projects.jimmerSql)
+    api(projects.jimmerSqlKotlin)
     annotationProcessor(projects.jimmerApt)
 }

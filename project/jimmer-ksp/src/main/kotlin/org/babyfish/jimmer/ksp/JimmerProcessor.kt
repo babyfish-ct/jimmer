@@ -28,10 +28,10 @@ class JimmerProcessor(
         environment.options["jimmer.immutable.isModuleRequired"]?.trim() == "true"
 
     private val dtoDirs: Collection<String> =
-        dtoDir("jimmer.dto.dirs", "src/main/") ?: listOf("src/main/dto")
+        dtoDir("jimmer.dto.dirs", listOf("src/main/", "src/jvmMain/")) ?: listOf("src/main/dto")
 
     private val dtoTestDirs: Collection<String> =
-        dtoDir("jimmer.dto.testDirs", "src/test/") ?: listOf("src/test/dto")
+        dtoDir("jimmer.dto.testDirs", listOf("src/test/", "src/jvmTest/")) ?: listOf("src/test/dto")
 
     private val dtoBundleEnabled: Boolean =
         DtoBundleLoader.isEnabled(environment.options)
@@ -139,22 +139,21 @@ class JimmerProcessor(
         }
     }
 
-    private fun dtoDir(configurationName: String, prefix: String): Collection<String>? =
+    private fun dtoDir(configurationName: String, prefixes: Collection<String>): Collection<String>? =
         environment.options[configurationName]
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
             ?.let { text ->
                 DtoUtils.splitDtoDirs(text)
                     .onEach { dir ->
-                        if (!dir.startsWith(prefix)) {
+                        if (prefixes.none { dir.startsWith(it) }) {
                             throw GeneratorException(
                                 "Illegal KSP configuration \"" +
                                         configurationName +
                                         "\", it contains an illegal path \"" +
                                         dir +
-                                        "\" which does not start with \"" +
-                                        prefix +
-                                        "\""
+                                        "\" which does not start with any of " +
+                                        prefixes.joinToString(", ") { "\"$it\"" }
                             )
                         }
                     }
@@ -164,11 +163,13 @@ class JimmerProcessor(
     companion object {
 
         private fun isTest(path: String): Boolean {
-            val testIndex = path.indexOf("/src/test/")
+            val testIndex = path.indexOf("/src/test/").takeIf { it != -1 }
+                ?: path.indexOf("/src/jvmTest/")
             if (testIndex == -1) {
                 return false
             }
-            val mainIndex = path.indexOf("/src/main/")
+            val mainIndex = path.indexOf("/src/main/").takeIf { it != -1 }
+                ?: path.indexOf("/src/jvmMain/")
             return mainIndex == -1 || testIndex < mainIndex
         }
 
