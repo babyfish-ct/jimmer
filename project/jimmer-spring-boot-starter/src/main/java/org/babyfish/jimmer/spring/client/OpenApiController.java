@@ -43,7 +43,11 @@ public class OpenApiController {
                 properties.getClient().getUriPrefix(),
                 jsonCodec
         );
-        OpenApiGenerator generator = new OpenApiGenerator(metadata, properties.getClient().getOpenapi().getProperties()) {
+        OpenApiGenerator generator = new OpenApiGenerator(
+                metadata,
+                properties.getClient().getOpenapi().getProperties(),
+                properties.getClient().getOpenapi().getVersion()
+        ) {
             @Override
             protected int errorHttpStatus() {
                 return properties.getErrorTranslator().getHttpStatus();

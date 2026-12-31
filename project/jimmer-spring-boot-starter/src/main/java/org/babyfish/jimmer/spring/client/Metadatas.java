@@ -58,6 +58,16 @@ public class Metadatas {
                 .build();
     }
 
+    static Operation.HttpMethod[] httpMethods(RequestMethod[] methods) {
+        if (methods.length == 0) {
+            return new Operation.HttpMethod[] { Operation.HttpMethod.GET };
+        }
+        // The compile-time Spring baseline predates RequestMethod.QUERY.
+        return Arrays.stream(methods)
+                .map(it -> Operation.HttpMethod.valueOf(it.name()))
+                .toArray(Operation.HttpMethod[]::new);
+    }
+
     private static class OperationParserImpl implements Metadata.OperationParser {
 
         @Override
@@ -111,12 +121,7 @@ public class Metadatas {
         public Operation.HttpMethod[] http(Method method) {
             RequestMapping requestMapping = method.getAnnotation(RequestMapping.class);
             if (requestMapping != null) {
-                if (requestMapping.method().length == 0) {
-                    return new Operation.HttpMethod[] { Operation.HttpMethod.GET };
-                }
-                return Arrays.stream(requestMapping.method())
-                        .map(OperationParserImpl::httpMethod)
-                        .toArray(Operation.HttpMethod[]::new);
+                return httpMethods(requestMapping.method());
             }
             if (method.getAnnotation(PostMapping.class) != null) {
                 return new Operation.HttpMethod[] { Operation.HttpMethod.POST };
@@ -150,19 +155,6 @@ public class Metadatas {
                 }
             }
             return null;
-        }
-
-        private static Operation.HttpMethod httpMethod(RequestMethod method) {
-            switch (method) {
-                case HEAD: return Operation.HttpMethod.HEAD;
-                case POST: return Operation.HttpMethod.POST;
-                case PUT: return Operation.HttpMethod.PUT;
-                case PATCH: return Operation.HttpMethod.PATCH;
-                case DELETE: return Operation.HttpMethod.DELETE;
-                case OPTIONS: return Operation.HttpMethod.OPTIONS;
-                case TRACE: return Operation.HttpMethod.TRACE;
-                default: return Operation.HttpMethod.GET;
-            }
         }
     }
 
