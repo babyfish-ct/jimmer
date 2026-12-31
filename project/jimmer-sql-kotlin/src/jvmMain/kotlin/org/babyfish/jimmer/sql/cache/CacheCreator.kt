@@ -1,11 +1,13 @@
 package org.babyfish.jimmer.sql.cache
 
+import org.babyfish.jimmer.compat.PlatformDuration
+import org.babyfish.jimmer.compat.durationOfMinutes
+import org.babyfish.jimmer.compat.zeroDuration
 import org.babyfish.jimmer.lang.NewChain
 import org.babyfish.jimmer.meta.ImmutableProp
 import org.babyfish.jimmer.meta.ImmutableType
-import java.time.Duration
 
-interface CacheCreator {
+actual interface CacheCreator {
 
     /**
      * Set L2 cache expiration time.
@@ -18,7 +20,7 @@ interface CacheCreator {
      * @return The created new object
      */
     @NewChain
-    fun withRemoteDuration(duration: Duration?): CacheCreator =
+    actual open fun withRemoteDuration(duration: PlatformDuration?): CacheCreator =
         withRemoteDuration(duration, DEFAULT_REMOTE_DURATION_RANDOM_PERCENT)
 
     /**
@@ -41,85 +43,85 @@ interface CacheCreator {
      * @return The created new object
      */
     @NewChain
-    fun withRemoteDuration(duration: Duration?, randomPercent: Int): CacheCreator
+    actual fun withRemoteDuration(duration: PlatformDuration?, randomPercent: Int): CacheCreator
 
     @NewChain
-    fun withLocalCache(maxSize: Int): CacheCreator =
+    actual open fun withLocalCache(maxSize: Int): CacheCreator =
         withLocalCache(maxSize, DEFAULT_LOCAL_DURATION)
 
     @NewChain
-    fun withLocalCache(duration: Duration?): CacheCreator =
+    actual open fun withLocalCache(duration: PlatformDuration?): CacheCreator =
         withLocalCache(DEFAULT_LOCAL_CACHE_MAX_SIZE, duration)
 
     @NewChain
-    fun withLocalCache(maxSize: Int, duration: Duration?): CacheCreator
+    actual fun withLocalCache(maxSize: Int, duration: PlatformDuration?): CacheCreator
 
     @NewChain
-    fun withoutLocalCache(): CacheCreator =
+    actual open fun withoutLocalCache(): CacheCreator =
         withLocalCache(0, null)
 
     @NewChain
-    fun withLock(
+    actual fun withLock(
         locker: CacheLocker?,
-        waitDuration: Duration?,
-        leaseDuration: Duration?
+        waitDuration: PlatformDuration?,
+        leaseDuration: PlatformDuration?
     ): CacheCreator
 
     @NewChain
-    fun withHardLock(
+    actual open fun withHardLock(
         locker: CacheLocker?,
-        leaseDuration: Duration?
+        leaseDuration: PlatformDuration?
     ): CacheCreator =
         withLock(locker, null, leaseDuration)
 
     @NewChain
-    fun withSoftLock(
+    actual open fun withSoftLock(
         locker: CacheLocker?,
-        leaseDuration: Duration?
+        leaseDuration: PlatformDuration?
     ): CacheCreator =
-        withLock(locker, Duration.ZERO, leaseDuration)
+        withLock(locker, zeroDuration(), leaseDuration)
 
     @NewChain
-    fun withoutLock(): CacheCreator =
+    actual open fun withoutLock(): CacheCreator =
         withLock(null, null, null)
 
     @NewChain
-    fun withTracking(tracker: CacheTracker?): CacheCreator
+    actual fun withTracking(tracker: CacheTracker?): CacheCreator
 
     @NewChain
-    fun withoutTracking(): CacheCreator =
+    actual open fun withoutTracking(): CacheCreator =
         withTracking(null)
 
     @NewChain
-    fun withMultiViewProperties(
+    actual open fun withMultiViewProperties(
         localMaximumSize: Int?,
-        localDuration: Duration?
+        localDuration: PlatformDuration?
     ): CacheCreator =
         withMultiViewProperties(localMaximumSize, localDuration, null)
 
     @NewChain
-    fun withMultiViewProperties(
+    actual fun withMultiViewProperties(
         localMaximumSize: Int?,
-        localDuration: Duration?,
-        remoteDuration: Duration?
+        localDuration: PlatformDuration?,
+        remoteDuration: PlatformDuration?
     ): CacheCreator
 
-    fun <K, V> createForObject(type: ImmutableType): Cache<K, V>
+    actual fun <K, V> createForObject(type: ImmutableType): Cache<K, V>
 
-    fun <K, V> createForProp(prop: ImmutableProp, multiView: Boolean): Cache<K, V>
+    actual fun <K, V> createForProp(prop: ImmutableProp, multiView: Boolean): Cache<K, V>
 
-    companion object {
-
-        @JvmField
-        val DEFAULT_REMOTE_DURATION: Duration = Duration.ofMinutes(30)
+    actual companion object {
 
         @JvmField
-        val DEFAULT_REMOTE_DURATION_RANDOM_PERCENT: Int = 30
+        actual val DEFAULT_REMOTE_DURATION: PlatformDuration = durationOfMinutes(30)
 
         @JvmField
-        val DEFAULT_LOCAL_CACHE_MAX_SIZE: Int = 100
+        actual val DEFAULT_REMOTE_DURATION_RANDOM_PERCENT: Int = 30
 
         @JvmField
-        val DEFAULT_LOCAL_DURATION: Duration = Duration.ofMinutes(1)
+        actual val DEFAULT_LOCAL_CACHE_MAX_SIZE: Int = 100
+
+        @JvmField
+        actual val DEFAULT_LOCAL_DURATION: PlatformDuration = durationOfMinutes(1)
     }
 }

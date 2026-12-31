@@ -6,7 +6,7 @@ import java.util.ArrayList
 import java.util.ConcurrentModificationException
 import java.util.NoSuchElementException
 
-open class ListDraft<E>(
+actual open class ListDraft<E>(
     private val ctx: DraftContext?,
     elementType: Class<E>,
     private val base: List<@JvmSuppressWildcards E>

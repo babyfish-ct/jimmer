@@ -4,7 +4,7 @@ import org.babyfish.jimmer.sql.ast.table.AssociationTable
 import org.babyfish.jimmer.sql.ast.table.TableEx
 import org.babyfish.jimmer.sql.ast.table.spi.TableProxy
 
-interface SubQueryProvider {
+actual interface SubQueryProvider {
 
     fun createSubQuery(table: TableProxy<*>): MutableSubQuery
 

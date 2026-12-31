@@ -5,6 +5,7 @@ import com.google.devtools.ksp.processing.Resolver
 import com.google.devtools.ksp.symbol.*
 import com.squareup.kotlinpoet.*
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
+import com.squareup.kotlinpoet.ksp.toClassName
 import org.babyfish.jimmer.json.converter.Converter
 import org.babyfish.jimmer.ksp.MetaException
 import java.lang.IllegalStateException
@@ -13,7 +14,8 @@ open class ConverterMetadata(
     val sourceType: KSTypeArgument,
     val targetType: KSTypeArgument,
     val sourceTypeName: TypeName,
-    val targetTypeName: TypeName
+    val targetTypeName: TypeName,
+    val converterTypeName: TypeName? = null
 ) {
     open fun toListMetadata(resolver: Resolver): ConverterMetadata =
         ListMetadata(
@@ -34,7 +36,8 @@ open class ConverterMetadata(
                 Variance.INVARIANT
             ),
             LIST.parameterizedBy(sourceTypeName),
-            LIST.parameterizedBy(targetTypeName)
+            LIST.parameterizedBy(targetTypeName),
+            converterTypeName
         )
 
     override fun hashCode(): Int {
@@ -58,12 +61,14 @@ open class ConverterMetadata(
         sourceType: KSTypeArgument,
         targetType: KSTypeArgument,
         sourceTypeName: TypeName,
-        targetTypeName: TypeName
+        targetTypeName: TypeName,
+        converterTypeName: TypeName?
     ) : ConverterMetadata(
         sourceType,
         targetType,
         sourceTypeName,
-        targetTypeName
+        targetTypeName,
+        converterTypeName
     ) {
         override fun toListMetadata(resolver: Resolver): ConverterMetadata =
             throw IllegalStateException("The current metadata is already list metadata")
@@ -82,6 +87,7 @@ fun Resolver.converterMetadataOf(declaration: KSClassDeclaration): ConverterMeta
         result.arguments[0],
         result.arguments[1],
         result.argumentTypeNames[0],
-        result.argumentTypeNames[1]
+        result.argumentTypeNames[1],
+        declaration.toClassName()
     )
 }

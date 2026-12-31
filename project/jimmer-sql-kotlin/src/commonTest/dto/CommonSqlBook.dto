@@ -1,0 +1,32 @@
+export org.babyfish.jimmer.sql.kt.common.model.CommonSqlBook
+
+CommonSqlBookView {
+    bookId
+    bookName
+    bookEdition
+    bookDescription
+    store {
+        storeId
+        storeName
+    }
+}
+
+input CommonSqlBookInput {
+    bookName
+    bookEdition
+    bookDescription
+}
+
+dynamic input CommonSqlBookDynamicInput {
+    bookName
+    bookEdition
+    bookDescription
+}
+
+specification CommonSqlBookSpecification {
+    eq(bookName)
+}
+
+CommonSqlBookMetaOnlyView {
+    bookId
+}

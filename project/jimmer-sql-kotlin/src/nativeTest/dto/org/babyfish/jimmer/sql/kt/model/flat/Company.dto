@@ -1,0 +1,46 @@
+export org.babyfish.jimmer.sql.kt.model.flat.Company
+
+
+CompanyView {
+    #allScalars
+    value?
+    flat(street) {
+        #allScalars
+        -id
+        flat(city) {
+            #allScalars
+            -id
+            flat(province) {
+                #allScalars
+                -id
+                flat(country) {
+                    #allScalars
+                    -id
+                }
+            }
+        }
+    }
+    tag: Int
+    tag2: Double
+}
+
+MixedCompanyView {
+    #allScalars
+    value?
+    flat(street) {
+        #allScalars
+        -id
+        flat(city) {
+            #allScalars
+            -id
+            province {
+                #allScalars
+                -id
+                country {
+                    #allScalars
+                    -id
+                }
+            }
+        }
+    }
+}

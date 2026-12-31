@@ -5,7 +5,7 @@ import org.babyfish.jimmer.sql.ast.Expression
 import org.babyfish.jimmer.sql.ast.Predicate
 import java.util.function.Supplier
 
-interface Sortable : Filterable {
+actual interface Sortable : Filterable {
 
     @OldChain
     override fun where(vararg predicates: Predicate?): Sortable

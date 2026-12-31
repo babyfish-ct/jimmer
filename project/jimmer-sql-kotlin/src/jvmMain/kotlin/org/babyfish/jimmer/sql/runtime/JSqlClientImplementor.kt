@@ -140,3 +140,5 @@ interface JSqlClientImplementor : JSqlClient {
         val dialect: Dialect
     }
 }
+
+actual typealias SqlClientImplementor = JSqlClientImplementor

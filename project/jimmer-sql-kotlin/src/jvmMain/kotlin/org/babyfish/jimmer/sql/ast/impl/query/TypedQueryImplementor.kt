@@ -4,7 +4,7 @@ import org.babyfish.jimmer.sql.ast.Selection
 import org.babyfish.jimmer.sql.ast.impl.Ast
 import org.babyfish.jimmer.sql.ast.impl.render.AbstractSqlBuilder
 import org.babyfish.jimmer.sql.ast.table.Table
-import org.babyfish.jimmer.sql.runtime.JdbcOptions
+import org.babyfish.jimmer.sql.runtime.SqlOptions
 import org.babyfish.jimmer.sql.runtime.JSqlClientImplementor
 import org.babyfish.jimmer.sql.runtime.TupleCreator
 
@@ -14,7 +14,7 @@ interface TypedQueryImplementor : Ast {
 
     fun getTupleCreator(): TupleCreator<*>? = null
 
-    fun getJdbcOptions(): JdbcOptions = JdbcOptions.EMPTY
+    fun getJdbcOptions(): SqlOptions = SqlOptions.EMPTY
 
     fun getSqlClient(): JSqlClientImplementor
 

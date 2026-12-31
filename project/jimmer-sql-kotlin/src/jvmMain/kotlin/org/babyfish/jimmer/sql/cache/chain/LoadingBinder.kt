@@ -1,24 +1,24 @@
 package org.babyfish.jimmer.sql.cache.chain
 
+import org.babyfish.jimmer.sql.compat.PlatformSortedMap
 import java.util.Collections
-import java.util.SortedMap
 
-interface LoadingBinder<K, V> : Binder<K> {
+actual interface LoadingBinder<K, V> : Binder<K> {
 
-    fun initialize(chain: CacheChain<K, V>)
+    actual fun initialize(chain: CacheChain<K, V>)
 
-    fun getAll(keys: Collection<@JvmSuppressWildcards K>): Map<K, V>
+    actual fun getAll(keys: Collection<@JvmSuppressWildcards K>): Map<K, V>
 
-    interface Parameterized<K, V> : Binder<K> {
+    actual interface Parameterized<K, V> : Binder<K> {
 
-        fun initialize(chain: CacheChain.Parameterized<K, V>)
+        actual fun initialize(chain: CacheChain.Parameterized<K, V>)
 
-        fun getAll(keys: Collection<@JvmSuppressWildcards K>): Map<K, V> =
+        actual fun getAll(keys: Collection<@JvmSuppressWildcards K>): Map<K, V> =
             getAll(keys, Collections.emptySortedMap())
 
-        fun getAll(
+        actual fun getAll(
             keys: Collection<@JvmSuppressWildcards K>,
-            parameterMap: SortedMap<String, Any>
+            parameterMap: PlatformSortedMap<String, Any>
         ): Map<K, V>
     }
 }

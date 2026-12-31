@@ -5,10 +5,10 @@ import kotlin.reflect.KClass
 @Retention(AnnotationRetention.RUNTIME)
 @Target(AnnotationTarget.FIELD, AnnotationTarget.CLASS)
 @JvmRepeatable(ErrorFields::class)
-annotation class ErrorField(
-    val name: String,
-    val type: KClass<*>,
-    val list: Boolean = false,
-    val nullable: Boolean = false,
-    val doc: String = ""
+actual annotation class ErrorField actual constructor(
+    actual val name: String,
+    actual val type: KClass<*>,
+    actual val list: Boolean,
+    actual val nullable: Boolean,
+    actual val doc: String
 )

@@ -1,0 +1,12 @@
+export org.babyfish.jimmer.sql.kt.model.classic.store.BookStore
+
+ReusableBookStoreView {
+    id
+    name
+}
+
+input ReusableBookStoreInput {
+    id
+    name
+    label: String = "store"
+}

@@ -335,7 +335,7 @@ open class MergedBaseQueryImpl<T : TableLike<*>> private constructor(
             return MergedBaseQueryImpl(
                 (query as TypedBaseQueryImplementor<*>).getSqlClient(),
                 "union all",
-                arrayOf(query),
+                arrayOf<TypedBaseQuery<T>>(query),
                 recursiveBaseQueryCreators
             )
         }

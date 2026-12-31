@@ -1,41 +1,40 @@
 package org.babyfish.jimmer
 
 import org.babyfish.jimmer.client.ApiIgnore
+import org.babyfish.jimmer.compat.PlatformClass
+import org.babyfish.jimmer.compat.mergeImmutableParts
 
 /**
  * Interface for generated input DTO class of entity type
  */
 @ApiIgnore
-interface Input<E> : View<E> {
+actual interface Input<E> : View<E> {
 
-    override fun toEntity(): E
+    actual override fun toEntity(): E
 
-    companion object {
+    actual companion object {
 
-        /**
-         * For complex form containing UI tabs.
-         */
         @Suppress("UNCHECKED_CAST")
         @JvmStatic
-        fun <E : Any> toMergedEntity(vararg inputs: Input<E>?): E {
-            val entities = arrayOfNulls<Any?>(inputs.size) as Array<E?>
+        actual fun <E : Any> toMergedEntity(vararg inputs: Input<E>?): E {
+            val entities = arrayOfNulls<Any?>(inputs.size)
             for (i in inputs.indices.reversed()) {
                 entities[i] = inputs[i]?.toEntity()
             }
-            return ImmutableObjects.merge(*entities) as E
+            return mergeImmutableParts(*entities) as E
         }
 
         @JvmStatic
-        fun unknownNonNullProperty(type: Class<*>, prop: String): RuntimeException =
+        actual fun unknownNonNullProperty(type: PlatformClass<*>, prop: String): RuntimeException =
             IllegalStateException(
-                "An object whose type is \"${type.name}\" cannot be deserialized by Jackson. " +
+                "An object whose type is \"${type.getName()}\" cannot be deserialized by Jackson. " +
                     "the property \"$prop\" must be specified it is non-null property"
             )
 
         @JvmStatic
-        fun unknownNullableProperty(type: Class<*>, prop: String): RuntimeException =
+        actual fun unknownNullableProperty(type: PlatformClass<*>, prop: String): RuntimeException =
             IllegalStateException(
-                "An object whose type is \"${type.name}\" cannot be deserialized by Jackson. " +
+                "An object whose type is \"${type.getName()}\" cannot be deserialized by Jackson. " +
                     "The current input has the fixed nullable property \"$prop\", " +
                     "it is not specified by JSON explicitly. " +
                     "Please either explicitly specify the property as null in the JSON, " +

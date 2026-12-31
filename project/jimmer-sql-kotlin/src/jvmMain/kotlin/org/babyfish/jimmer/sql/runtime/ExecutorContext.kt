@@ -5,7 +5,7 @@ import java.util.ArrayList
 import java.util.Arrays
 import java.util.Collections
 
-class ExecutorContext private constructor(
+actual class ExecutorContext private constructor(
     val primaryElement: StackTraceElement,
     val matchedElements: List<StackTraceElement>,
     val elements: List<StackTraceElement>

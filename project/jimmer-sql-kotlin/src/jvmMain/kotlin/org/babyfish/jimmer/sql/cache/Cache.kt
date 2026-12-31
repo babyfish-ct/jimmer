@@ -5,41 +5,41 @@ import org.babyfish.jimmer.meta.ImmutableType
 import java.util.Collections
 import java.util.SortedMap
 
-interface Cache<K, V> {
+actual interface Cache<K, V> {
 
-    fun type(): ImmutableType
+    actual fun type(): ImmutableType
 
-    fun prop(): ImmutableProp?
+    actual fun prop(): ImmutableProp?
 
-    fun get(key: K, env: CacheEnvironment<K, V>): V? =
+    actual open fun get(key: K, env: CacheEnvironment<K, V>): V? =
         getAll(Collections.singleton(key), env)[key]
 
-    fun getAll(keys: Collection<@JvmSuppressWildcards K>, env: CacheEnvironment<K, V>): Map<K, V>
+    actual fun getAll(keys: Collection<@JvmSuppressWildcards K>, env: CacheEnvironment<K, V>): Map<K, V>
 
-    fun delete(key: K) {
+    actual open fun delete(key: K) {
         deleteAll(Collections.singleton(key), null)
     }
 
-    fun delete(key: K, reason: Any?) {
+    actual open fun delete(key: K, reason: Any?) {
         deleteAll(Collections.singleton(key), reason)
     }
 
-    fun deleteAll(keys: Collection<@JvmSuppressWildcards K>) {
+    actual open fun deleteAll(keys: Collection<@JvmSuppressWildcards K>) {
         deleteAll(keys, null)
     }
 
-    fun deleteAll(keys: Collection<@JvmSuppressWildcards K>, reason: Any?)
+    actual fun deleteAll(keys: Collection<@JvmSuppressWildcards K>, reason: Any?)
 
-    interface Parameterized<K, V> : Cache<K, V> {
+    actual interface Parameterized<K, V> : Cache<K, V> {
 
-        fun get(
+        actual open fun get(
             key: K,
             parameterMap: SortedMap<String, Any>,
             env: CacheEnvironment<K, V>
         ): V? =
             getAll(Collections.singleton(key), parameterMap, env)[key]
 
-        fun getAll(
+        actual fun getAll(
             keys: Collection<@JvmSuppressWildcards K>,
             parameterMap: SortedMap<String, Any>,
             env: CacheEnvironment<K, V>

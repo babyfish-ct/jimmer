@@ -1,0 +1,53 @@
+export org.babyfish.jimmer.sql.kt.common.model.classic.Book
+    -> package org.babyfish.jimmer.sql.kt.common.model.classic.dto
+
+BookView {
+    id
+    name
+    edition
+    price
+    store {
+        id
+        name
+    }
+}
+
+BookWithAuthorsView {
+    id
+    name
+    authors {
+        id
+        firstName
+        lastName
+    }
+}
+
+input BookInput {
+    #allScalars
+    id(store) as storeId
+    id(authors) as authorIds
+}
+
+input BookNullableIdInput {
+    name
+    edition
+    price
+    id(store)
+}
+
+dynamic input DynamicBookInput {
+    name?
+    edition?
+    price?
+    id(store) as storeId
+    id(authors)? as authorIds
+}
+
+fragment ReusableBookSpecificationProps {
+    like/i(name)
+    ge(price)
+}
+
+specification BookWithReusableAssociationsSpecification for Book {
+    #include(ReusableBookSpecificationProps)
+}

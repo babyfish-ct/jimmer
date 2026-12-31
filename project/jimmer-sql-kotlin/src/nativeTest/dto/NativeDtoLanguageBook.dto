@@ -1,0 +1,32 @@
+export org.babyfish.jimmer.sql.kt.dto_language.NativeDtoLanguageBook
+
+import org.babyfish.jimmer.sql.kt.dto_language.NativeDtoLanguageAuthor
+
+NativeDtoLanguageBookView {
+    nativeBookId
+    nativeBookName
+    nativeBookPrice
+    nativeBookAuthor {
+        nativeAuthorId
+        nativeAuthorName
+    }
+}
+
+input NativeDtoLanguageBookInput {
+    nativeBookName
+    nativeBookPrice
+}
+
+dynamic input NativeDtoLanguageBookDynamicInput {
+    nativeBookName
+    nativeBookPrice
+}
+
+specification NativeDtoLanguageBookSpecification {
+    eq(nativeBookName)
+}
+
+
+NativeDtoLanguageBookMetaOnlyView {
+    nativeBookId
+}

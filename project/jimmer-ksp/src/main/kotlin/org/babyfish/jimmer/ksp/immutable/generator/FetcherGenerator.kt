@@ -116,9 +116,20 @@ class FetcherGenerator(
                     KModifier.PRIVATE
                 )
                 .initializer(
-                    "%T(%T::class.java)",
-                    FETCHER_IMPL_CLASS_NAME,
-                    type.className
+                    if (ctx.isNativeTarget) {
+                        "run { %T; %T(%T::class) }"
+                    } else {
+                        "%T(%T::class.java)"
+                    },
+                    *(if (ctx.isNativeTarget) {
+                        arrayOf<Any>(
+                            type.draftClassName(producerName(ctx)),
+                            FETCHER_IMPL_CLASS_NAME,
+                            type.className
+                        )
+                    } else {
+                        arrayOf<Any>(FETCHER_IMPL_CLASS_NAME, type.className)
+                    })
                 )
                 .build()
         )

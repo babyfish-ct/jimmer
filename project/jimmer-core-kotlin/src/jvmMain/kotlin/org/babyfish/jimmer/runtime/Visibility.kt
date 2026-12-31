@@ -7,13 +7,13 @@ import java.util.Arrays
 /**
  * Cheaper than `java.util.BitSet`
  */
-abstract class Visibility : Serializable {
+actual abstract class Visibility : Serializable {
 
-    abstract fun visible(propId: Int): Boolean
+    actual abstract fun visible(propId: Int): Boolean
 
-    abstract fun show(propId: Int, visible: Boolean)
+    actual abstract fun show(propId: Int, visible: Boolean)
 
-    abstract fun longCount(): Int
+    actual abstract fun longCount(): Int
 
     override fun toString(): String {
         val lc = longCount()
@@ -260,10 +260,10 @@ abstract class Visibility : Serializable {
         }
     }
 
-    companion object {
+    actual companion object {
 
         @JvmStatic
-        fun of(propCount: Int): Visibility {
+        actual fun of(propCount: Int): Visibility {
             val longCount = (propCount + 63) / 64
             return when (longCount) {
                 0, 1 -> Simple()

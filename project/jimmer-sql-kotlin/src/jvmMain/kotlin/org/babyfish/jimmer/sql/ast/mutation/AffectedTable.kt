@@ -3,10 +3,10 @@ package org.babyfish.jimmer.sql.ast.mutation
 import org.babyfish.jimmer.meta.ImmutableProp
 import org.babyfish.jimmer.meta.ImmutableType
 import org.babyfish.jimmer.meta.TypedProp
-import org.babyfish.jimmer.sql.ast.table.Table
+import org.babyfish.jimmer.sql.compat.PlatformClass
 import java.util.Objects
 
-interface AffectedTable {
+actual interface AffectedTable {
 
     class Entity(rawType: ImmutableType?) : AffectedTable {
 
@@ -49,27 +49,24 @@ interface AffectedTable {
         override fun toString(): String = "Middle table of($prop)"
     }
 
-    companion object {
+    actual companion object {
 
         @JvmStatic
-        fun of(javaType: Class<*>): Entity =
-            of(ImmutableType.get(javaType))
-
-        @JvmStatic
-        fun of(type: ImmutableType): Entity {
-            if (type.immutableAnnotation !is org.babyfish.jimmer.sql.Entity) {
-                throw IllegalArgumentException(
-                    "\"$type\" is not entity"
-                )
+        actual fun of(type: Any): AffectedTable {
+            return when (type) {
+                is ImmutableType -> {
+                    if (type.immutableAnnotation !is org.babyfish.jimmer.sql.Entity) {
+                        throw IllegalArgumentException(
+                            "\"$type\" is not entity"
+                        )
+                    }
+                    Entity(type)
+                }
+                is Class<*> -> of(ImmutableType.get(type))
+                is TypedProp<*, *> -> Middle(type.unwrap())
+                is ImmutableProp -> Middle(type)
+                else -> throw IllegalArgumentException("Unsupported affected table type: $type")
             }
-            return Entity(type)
         }
-
-        @JvmStatic
-        fun <T : Table<*>> of(prop: TypedProp.Association<*, *>): Middle =
-            Middle(prop.unwrap())
-
-        @JvmStatic
-        fun of(prop: ImmutableProp): Middle = Middle(prop)
     }
 }

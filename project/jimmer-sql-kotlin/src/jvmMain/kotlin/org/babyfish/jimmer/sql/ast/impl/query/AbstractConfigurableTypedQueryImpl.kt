@@ -26,7 +26,7 @@ import org.babyfish.jimmer.sql.meta.SingleColumn
 import org.babyfish.jimmer.sql.meta.SqlTemplate
 import org.babyfish.jimmer.sql.meta.Storage
 import org.babyfish.jimmer.sql.runtime.JSqlClientImplementor
-import org.babyfish.jimmer.sql.runtime.JdbcOptions
+import org.babyfish.jimmer.sql.runtime.SqlOptions
 import org.babyfish.jimmer.sql.runtime.SqlBuilder
 import org.babyfish.jimmer.sql.runtime.TupleCreator
 import java.util.Collections
@@ -45,7 +45,7 @@ abstract class AbstractConfigurableTypedQueryImpl(
 
     override fun getTupleCreator(): TupleCreator<*>? = data.tupleCreator
 
-    override fun getJdbcOptions(): JdbcOptions = data.jdbcOptions
+    override fun getJdbcOptions(): SqlOptions = data.jdbcOptions
 
     override fun getSqlClient(): JSqlClientImplementor = mutableQuery.sqlClient
 

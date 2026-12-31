@@ -7,8 +7,8 @@ plugins {
 
 val projectDirectory = layout.projectDirectory
 val dtoDirectories = extensions.create<DtoDirectories>("dtoDirectories").apply {
-    main.convention(listOf("src/jvmMain/dto"))
-    test.convention(listOf("src/jvmTest/dto"))
+    main.convention(listOf("src/commonMain/dto", "src/jvmMain/dto", "src/nativeMain/dto"))
+    test.convention(listOf("src/commonTest/dto", "src/jvmTest/dto", "src/nativeTest/dto"))
 }
 
 ksp {

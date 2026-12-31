@@ -2,18 +2,19 @@ package org.babyfish.jimmer.sql.cache
 
 import org.babyfish.jimmer.meta.ImmutableProp
 import org.babyfish.jimmer.meta.ImmutableType
+import org.babyfish.jimmer.meta.immutableTypeJavaClassName
 
-interface RemoteKeyPrefixProvider {
+actual interface RemoteKeyPrefixProvider {
 
-    fun typeKeyPrefix(type: ImmutableType): String =
-        type.javaClass.simpleName + '-'
+    actual open fun typeKeyPrefix(type: ImmutableType): String =
+        immutableTypeJavaClassName(type) + '-'
 
-    fun propKeyPrefix(prop: ImmutableProp): String =
-        prop.declaringType.javaClass.simpleName + '.' + prop.name + '-'
+    actual open fun propKeyPrefix(prop: ImmutableProp): String =
+        immutableTypeJavaClassName(prop.declaringType) + '.' + prop.name + '-'
 
-    companion object {
+    actual companion object {
 
         @JvmField
-        val DEFAULT: RemoteKeyPrefixProvider = object : RemoteKeyPrefixProvider {}
+        actual val DEFAULT: RemoteKeyPrefixProvider = object : RemoteKeyPrefixProvider {}
     }
 }

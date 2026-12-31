@@ -9,11 +9,11 @@ import java.sql.PreparedStatement
 import java.sql.SQLException
 import java.util.function.BiFunction
 
-interface Executor {
+actual interface Executor {
 
-    fun <R> execute(args: Args<R>): R
+    actual fun <R> execute(args: Args<R>): R
 
-    fun executeBatch(
+    actual fun executeBatch(
         con: Connection,
         sql: String,
         generatedIdProp: ImmutableProp?,
@@ -28,7 +28,7 @@ interface Executor {
         sqlClient.isConstraintViolationTranslatable
     )
 
-    fun executeBatch(
+    actual fun executeBatch(
         con: Connection,
         sql: String,
         generatedIdProp: ImmutableProp?,
@@ -44,7 +44,7 @@ interface Executor {
      * For cursor-style execution, this method gives SQL loggers a chance to print SQL
      * before row consumption or children fetching.
      */
-    fun openCursor(
+    actual fun openCursor(
         cursorId: Long,
         sql: String,
         variables: List<@JvmSuppressWildcards Any?>,
@@ -55,10 +55,10 @@ interface Executor {
     ) {
     }
 
-    fun closeCursor(cursorId: Long) {
+    actual fun closeCursor(cursorId: Long) {
     }
 
-    class Args<R> : ExceptionTranslator.Args {
+    actual class Args<R> : ExceptionTranslator.Args {
 
         @JvmField
         val sqlClient: JSqlClientImplementor
@@ -155,7 +155,7 @@ interface Executor {
         override fun ctx(): ExecutorContext? = ctx
     }
 
-    interface BatchContext : ExceptionTranslator.Args, AutoCloseable {
+    actual interface BatchContext : ExceptionTranslator.Args, AutoCloseable {
         override fun sqlClient(): JSqlClientImplementor
 
         override fun sql(): String

@@ -1,0 +1,34 @@
+export org.babyfish.jimmer.sql.kt.model.enumeration.Article
+input ArticleInput {
+    #allScalars
+    flat(writer) {
+        as(^ -> writer) {
+            #allScalars
+            gender? -> {
+                MALE: "Male"
+                FEMALE: "Female"
+            }
+        }
+    }
+    flat(approver) {
+        as(^ -> approver) {
+            #allScalars
+            gender -> {
+                MALE: "Male"
+                FEMALE: "Female"
+            }
+        }
+    }
+}
+
+input ArticleNullableInput {
+    #allScalars
+    writer? {
+        #allScalars
+    }
+}
+
+input ArticleNullableIdInput {
+    #allScalars
+    id(writer)?
+}

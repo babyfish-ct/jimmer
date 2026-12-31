@@ -4,7 +4,7 @@ package org.babyfish.jimmer
  * If [DraftConsumer] throws an exception that is neither
  * `RuntimeException` nor `Error`, wrap that exception and then rethrow.
  */
-class DraftConsumerUncheckedException private constructor(ex: Throwable) : RuntimeException(
+actual class DraftConsumerUncheckedException private constructor(ex: Throwable) : RuntimeException(
     "Cannot produce immutable because an checked exception " +
         "is raised in draft consumer lambda expression",
     ex
@@ -18,7 +18,7 @@ class DraftConsumerUncheckedException private constructor(ex: Throwable) : Runti
         }
     }
 
-    companion object {
+    actual companion object {
 
         /**
          * If the original exception is `RuntimeException` or `Error`,
@@ -29,7 +29,7 @@ class DraftConsumerUncheckedException private constructor(ex: Throwable) : Runti
          * @param ex Original exception
          */
         @JvmStatic
-        fun rethrow(ex: Throwable): RuntimeException {
+        actual fun rethrow(ex: Throwable): RuntimeException {
             if (ex is RuntimeException) {
                 throw ex
             }

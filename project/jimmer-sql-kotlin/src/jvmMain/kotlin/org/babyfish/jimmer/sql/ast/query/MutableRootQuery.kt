@@ -3,7 +3,7 @@ package org.babyfish.jimmer.sql.ast.query
 import org.babyfish.jimmer.Specification
 import org.babyfish.jimmer.lang.OldChain
 import org.babyfish.jimmer.sql.ast.Expression
-import org.babyfish.jimmer.sql.ast.JdbcConfigurable
+import org.babyfish.jimmer.sql.ast.SqlConfigurable
 import org.babyfish.jimmer.sql.ast.Predicate
 import org.babyfish.jimmer.sql.ast.TypeMatchMode
 import org.babyfish.jimmer.sql.ast.query.selectable.RootSelectable
@@ -13,7 +13,7 @@ import java.sql.Connection
 import java.util.function.Supplier
 
 interface MutableRootQuery<T : TableLike<*>> :
-    MutableQuery, RootSelectable<T>, JdbcConfigurable<MutableRootQuery<T>> {
+    MutableQuery, RootSelectable<T>, SqlConfigurable<MutableRootQuery<T>> {
 
     @OldChain
     fun typeMatchMode(mode: TypeMatchMode): MutableRootQuery<T>

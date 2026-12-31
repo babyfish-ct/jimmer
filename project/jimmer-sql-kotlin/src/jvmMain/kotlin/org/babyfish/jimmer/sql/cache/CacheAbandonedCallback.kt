@@ -2,11 +2,11 @@ package org.babyfish.jimmer.sql.cache
 
 import org.babyfish.jimmer.meta.ImmutableProp
 
-interface CacheAbandonedCallback {
+actual interface CacheAbandonedCallback {
 
-    fun abandoned(prop: ImmutableProp, reason: Reason)
+    actual fun abandoned(prop: ImmutableProp, reason: Reason)
 
-    enum class Reason {
+    actual enum class Reason {
 
         /**
          * Associated objects are filtered by some filters,
@@ -28,9 +28,9 @@ interface CacheAbandonedCallback {
         FIELD_FILTER_USED
     }
 
-    companion object {
+    actual companion object {
 
         @JvmStatic
-        fun log(): CacheAbandonedCallback = CacheAbandonedCallbackForLog.INSTANCE
+        actual fun log(): CacheAbandonedCallback = CacheAbandonedCallbackForLog.INSTANCE
     }
 }

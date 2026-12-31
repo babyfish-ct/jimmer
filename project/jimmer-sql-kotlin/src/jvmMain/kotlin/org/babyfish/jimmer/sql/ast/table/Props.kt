@@ -14,7 +14,7 @@ import java.util.function.Function
  * 1. It is super class of [Table]
  * 2. It must be decorated by [PropsFor]
  */
-interface Props {
+actual interface Props {
 
     val immutableType: ImmutableType
 

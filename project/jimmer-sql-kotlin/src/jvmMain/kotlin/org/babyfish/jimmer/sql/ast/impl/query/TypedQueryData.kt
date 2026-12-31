@@ -13,7 +13,7 @@ import org.babyfish.jimmer.sql.ast.table.spi.PropExpressionImplementor
 import org.babyfish.jimmer.sql.ast.tuple.Tuple2
 import org.babyfish.jimmer.sql.fetcher.Fetcher
 import org.babyfish.jimmer.sql.fetcher.impl.FetcherSelection
-import org.babyfish.jimmer.sql.runtime.JdbcOptions
+import org.babyfish.jimmer.sql.runtime.SqlOptions
 import org.babyfish.jimmer.sql.runtime.TupleCreator
 import java.util.Collections
 
@@ -30,7 +30,7 @@ class TypedQueryData private constructor(
     @JvmField val reverseSortOptimizationEnabled: Boolean?,
     @JvmField val forUpdate: ForUpdate?,
     @JvmField val hint: String?,
-    @JvmField val jdbcOptions: JdbcOptions
+    @JvmField val jdbcOptions: SqlOptions
 ) {
 
     private var _idOnlyExpression: PropExpressionImplementor<*>? = null
@@ -53,13 +53,13 @@ class TypedQueryData private constructor(
         null,
         null,
         null,
-        JdbcOptions.EMPTY
+        SqlOptions.EMPTY
     )
 
     constructor(
         selections: List<Selection<*>>,
         tupleCreator: TupleCreator<*>?,
-        jdbcOptions: JdbcOptions
+        jdbcOptions: SqlOptions
     ) : this(
         processSelections(selections),
         tupleCreator,
@@ -264,7 +264,7 @@ class TypedQueryData private constructor(
         )
     }
 
-    fun jdbcOptions(jdbcOptions: JdbcOptions): TypedQueryData {
+    fun jdbcOptions(jdbcOptions: SqlOptions): TypedQueryData {
         return TypedQueryData(
             selections,
             tupleCreator,

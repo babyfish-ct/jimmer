@@ -1,16 +1,16 @@
 package org.babyfish.jimmer.sql.cache.chain
 
-import java.util.SortedMap
+import org.babyfish.jimmer.sql.compat.PlatformSortedMap
 
-interface CacheChain<K, V> {
+actual interface CacheChain<K, V> {
 
-    fun loadAll(keys: Collection<@JvmSuppressWildcards K>): Map<K, V>
+    actual fun loadAll(keys: Collection<@JvmSuppressWildcards K>): Map<K, V>
 
-    interface Parameterized<K, V> {
+    actual interface Parameterized<K, V> {
 
-        fun loadAll(
+        actual fun loadAll(
             keys: Collection<@JvmSuppressWildcards K>,
-            parameterMap: SortedMap<String, Any>
+            parameterMap: PlatformSortedMap<String, Any>
         ): Map<K, V>
     }
 }

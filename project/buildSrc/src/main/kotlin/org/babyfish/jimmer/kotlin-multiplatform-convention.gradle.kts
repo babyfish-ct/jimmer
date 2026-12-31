@@ -22,6 +22,13 @@ extensions.configure<KotlinMultiplatformExtension> {
             javaParameters = true
         }
     }
+    linuxX64()
+    macosArm64()
+    macosX64()
+    iosArm64()
+    iosSimulatorArm64()
+    iosX64()
+    mingwX64()
 }
 
 tasks.withType<JavaCompile>().configureEach {

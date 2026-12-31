@@ -28,10 +28,10 @@ class JimmerProcessor(
         environment.options["jimmer.immutable.isModuleRequired"]?.trim() == "true"
 
     private val dtoDirs: Collection<String> =
-        dtoDir("jimmer.dto.dirs", listOf("src/main/", "src/jvmMain/")) ?: listOf("src/main/dto")
+        dtoDir("jimmer.dto.dirs", false) ?: DEFAULT_MAIN_DTO_DIRS
 
     private val dtoTestDirs: Collection<String> =
-        dtoDir("jimmer.dto.testDirs", listOf("src/test/", "src/jvmTest/")) ?: listOf("src/test/dto")
+        dtoDir("jimmer.dto.testDirs", true) ?: DEFAULT_TEST_DTO_DIRS
 
     private val dtoBundleEnabled: Boolean =
         DtoBundleLoader.isEnabled(environment.options)
@@ -89,19 +89,25 @@ class JimmerProcessor(
             if (!serverGenerated) {
                 processedDeclarations += ImmutableProcessor(ctx, isModuleRequired, excludedUserAnnotationPrefixes).process()
                 val errorGenerated = ErrorProcessor(ctx, checkedException).process()
-                val dtoGenerated = DtoProcessor(
-                    ctx,
-                    dtoMutable,
-                    if (resolver.getAllFiles().toList().isNotEmpty() && isTest(ctx.resolver.getAllFiles().first().filePath)) {
-                        dtoTestDirs
-                    } else {
-                        dtoDirs
-                    },
-                    dtoBundleEnabled,
-                    defaultNullableInputModifier
-                ).process()
-                TxProcessor(ctx).process()
-                ExportDocProcessor(ctx).process()
+                val dtoGenerated = if (ctx.isJvmTarget || ctx.isNativeTarget) {
+                    DtoProcessor(
+                        ctx,
+                        dtoMutable,
+                        if (resolver.getAllFiles().toList().isNotEmpty() && isTest(ctx.resolver.getAllFiles().first().filePath)) {
+                            dtoTestDirs
+                        } else {
+                            dtoDirs
+                        },
+                        dtoBundleEnabled,
+                        defaultNullableInputModifier
+                    ).process()
+                } else {
+                    false
+                }
+                if (ctx.isJvmTarget) {
+                    TxProcessor(ctx).process()
+                    ExportDocProcessor(ctx).process()
+                }
                 serverGenerated = true
                 if (processedDeclarations.isNotEmpty() || errorGenerated || dtoGenerated) {
                     delayedClientTypeNames = resolver.getAllFiles().flatMap { file ->
@@ -112,12 +118,14 @@ class JimmerProcessor(
             }
             if (!tupleGenerated) {
                 tupleGenerated = true
-                val processedTupleDeclarations = TypedTupleProcessor(ctx, delayedTupleTypeNames).process()
-                if (processedTupleDeclarations.isNotEmpty()) {
-                    return processedTupleDeclarations
+                if (ctx.isJvmTarget) {
+                    val processedTupleDeclarations = TypedTupleProcessor(ctx, delayedTupleTypeNames).process()
+                    if (processedTupleDeclarations.isNotEmpty()) {
+                        return processedTupleDeclarations
+                    }
                 }
             }
-            if (tupleGenerated && !clientGenerated && !ctx.isBuddyIgnoreResourceGeneration) {
+            if (tupleGenerated && !clientGenerated && !ctx.isBuddyIgnoreResourceGeneration && ctx.isJvmTarget) {
                 clientGenerated = true
                 ClientProcessor(
                     ctx,
@@ -139,21 +147,23 @@ class JimmerProcessor(
         }
     }
 
-    private fun dtoDir(configurationName: String, prefixes: Collection<String>): Collection<String>? =
+    private fun dtoDir(configurationName: String, isTest: Boolean): Collection<String>? =
         environment.options[configurationName]
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
             ?.let { text ->
                 DtoUtils.splitDtoDirs(text)
                     .onEach { dir ->
-                        if (prefixes.none { dir.startsWith(it) }) {
+                        if (!SourceLayout.isAllowedSourceSetDir(dir, isTest)) {
                             throw GeneratorException(
                                 "Illegal KSP configuration \"" +
                                         configurationName +
                                         "\", it contains an illegal path \"" +
                                         dir +
-                                        "\" which does not start with any of " +
-                                        prefixes.joinToString(", ") { "\"$it\"" }
+                                        "\" which is not under a " +
+                                        (if (isTest) "test" else "main") +
+                                        " KMP source set (for example \"src/commonMain/\", " +
+                                        "\"src/jvmMain/\", \"src/commonTest/\" or \"src/jvmTest/\")"
                             )
                         }
                     }
@@ -162,16 +172,21 @@ class JimmerProcessor(
 
     companion object {
 
-        private fun isTest(path: String): Boolean {
-            val testIndex = path.indexOf("/src/test/").takeIf { it != -1 }
-                ?: path.indexOf("/src/jvmTest/")
-            if (testIndex == -1) {
-                return false
-            }
-            val mainIndex = path.indexOf("/src/main/").takeIf { it != -1 }
-                ?: path.indexOf("/src/jvmMain/")
-            return mainIndex == -1 || testIndex < mainIndex
-        }
+        private val DEFAULT_MAIN_DTO_DIRS = listOf(
+            "src/main/dto",
+            "src/commonMain/dto",
+            "src/jvmMain/dto",
+            "src/nativeMain/dto"
+        )
+
+        private val DEFAULT_TEST_DTO_DIRS = listOf(
+            "src/test/dto",
+            "src/commonTest/dto",
+            "src/jvmTest/dto",
+            "src/nativeTest/dto"
+        )
+
+        private fun isTest(path: String): Boolean = SourceLayout.isTestPath(path)
 
         val SEPARATOR = Pattern.compile("\\s+|\\s*[,;]\\s*")
     }

@@ -13,7 +13,7 @@ import org.babyfish.jimmer.sql.ast.tuple.Tuple3
 import org.babyfish.jimmer.sql.fetcher.impl.FetcherSelection
 import org.babyfish.jimmer.sql.runtime.ExecutionPurpose
 import org.babyfish.jimmer.sql.runtime.JSqlClientImplementor
-import org.babyfish.jimmer.sql.runtime.JdbcOptions
+import org.babyfish.jimmer.sql.runtime.SqlOptions
 import org.babyfish.jimmer.sql.runtime.Selectors
 import org.babyfish.jimmer.sql.runtime.SqlBuilder
 import org.babyfish.jimmer.sql.runtime.TupleCreator
@@ -27,7 +27,7 @@ open class MergedTypedRootQueryImpl<R> private constructor(
     @JvmField val sqlClient: JSqlClientImplementor,
     private val operator: String,
     queries: Array<out TypedRootQuery<R>>,
-    private val jdbcOptions: JdbcOptions
+    private val jdbcOptions: SqlOptions
 ) : TypedRootQueryImplementor<R>, TypedQueryImplementor {
 
     @JvmField
@@ -180,7 +180,7 @@ open class MergedTypedRootQueryImpl<R> private constructor(
 
     override fun getSqlClient(): JSqlClientImplementor = sqlClient
 
-    override fun getJdbcOptions(): JdbcOptions = jdbcOptions
+    override fun getJdbcOptions(): SqlOptions = jdbcOptions
 
     override fun getForUpdate(): ForUpdate? = null
 

@@ -16,13 +16,13 @@ import kotlin.reflect.KClass
 import kotlin.reflect.KProperty1
 
 @DslScope
-interface KSaveCommandPartialDsl {
+actual interface KSaveCommandPartialDsl {
 
     /**
      * Configure how the `@Version` property of the root entity is saved.
      * This configuration does not propagate to associated entities.
      */
-    fun setVersionMode(mode: VersionMode)
+    actual fun setVersionMode(mode: VersionMode)
 
     fun setAssociatedMode(prop: KProperty1<*, *>, mode: AssociatedSaveMode)
 

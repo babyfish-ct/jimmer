@@ -1,9 +1,9 @@
 package org.babyfish.jimmer.impl.util
 
-object StringUtil {
+actual object StringUtil {
 
     @JvmStatic
-    fun identifier(vararg parts: String): String {
+    actual fun identifier(vararg parts: String): String {
         val builder = StringBuilder()
         var prevPartEndsWithLower = false
         for (part in parts) {
@@ -36,7 +36,7 @@ object StringUtil {
     }
 
     @JvmStatic
-    fun typeName(vararg parts: String): String {
+    actual fun typeName(vararg parts: String): String {
         val builder = StringBuilder()
         var prevPartEndsWithLower = true
         for (part in parts) {
@@ -69,7 +69,7 @@ object StringUtil {
     }
 
     @JvmStatic
-    fun snake(text: String, snakeCase: SnakeCase): String {
+    actual fun snake(text: String, snakeCase: SnakeCase): String {
         val builder = StringBuilder()
         var isPrevLowerCase = false
         for (c in text) {
@@ -87,14 +87,14 @@ object StringUtil {
         return builder.toString()
     }
 
-    enum class SnakeCase {
+    actual enum class SnakeCase {
         ORIGINAL,
         LOWER,
         UPPER
     }
 
     @JvmStatic
-    fun propName(method: String, isBoolean: Boolean): String? {
+    actual fun propName(method: String, isBoolean: Boolean): String? {
         if (method.length > 3 && !Character.isLowerCase(method[3]) && method.startsWith("get")) {
             return identifier(method.substring(3))
         }
@@ -105,7 +105,7 @@ object StringUtil {
     }
 
     @JvmStatic
-    fun removeSuffixes(value: String, vararg suffixes: String?): String? {
+    actual fun removeSuffixes(value: String, vararg suffixes: String?): String? {
         suffixes.sortWith { a, b -> b!!.length - a!!.length }
         for (suffix in suffixes) {
             if (suffix != null && suffix.isNotEmpty() && value.endsWith(suffix)) {

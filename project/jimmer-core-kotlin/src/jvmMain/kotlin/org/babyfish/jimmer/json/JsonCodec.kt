@@ -4,7 +4,7 @@ import java.io.Writer
 import java.lang.reflect.Type
 
 /** JSON operations associated with one configured mapper. */
-interface JsonCodec {
+actual interface JsonCodec {
 
     fun <T> reader(type: JsonType<T>): JsonReader<T> = readerFor<T>(type.type)
 

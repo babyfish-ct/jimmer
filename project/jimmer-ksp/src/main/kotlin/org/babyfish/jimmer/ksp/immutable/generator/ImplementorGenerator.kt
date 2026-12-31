@@ -75,7 +75,7 @@ class ImplementorGenerator(
                 .builder("__type")
                 .addModifiers(KModifier.OVERRIDE)
                 .returns(IMMUTABLE_TYPE_CLASS_NAME)
-                .addCode("return %T.type", type.draftClassName(PRODUCER))
+                .addCode("return %T.type", type.draftClassName(producerName(ctx)))
                 .build()
         )
     }
@@ -115,7 +115,7 @@ class ImplementorGenerator(
                                     )
                                     .initializer(
                                         "%T.type.getProp(%S).manyToManyViewBaseDeeperProp!!.id",
-                                        type.draftClassName("$"),
+                                        type.draftClassName(producerName(ctx)),
                                         prop.name
                                     )
                                     .build()

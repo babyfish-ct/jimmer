@@ -536,3 +536,7 @@ interface JSqlClient : SubQueryProvider, SaveOperations {
         fun newBuilder(): Builder = JSqlClientImpl.BuilderImpl()
     }
 }
+
+actual typealias SqlClient = JSqlClient
+
+actual typealias SqlClientBuilder = JSqlClient.Builder

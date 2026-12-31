@@ -7,7 +7,7 @@ import org.babyfish.jimmer.sql.collection.AbstractIdViewList
 import java.util.IdentityHashMap
 import java.util.function.Consumer
 
-open class DraftContext(
+actual open class DraftContext(
     private val parent: DraftContext?
 ) {
 

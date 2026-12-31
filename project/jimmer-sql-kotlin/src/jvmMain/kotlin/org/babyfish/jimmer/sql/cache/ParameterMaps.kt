@@ -4,16 +4,16 @@ import java.util.Collections
 import java.util.SortedMap
 import java.util.TreeMap
 
-open class ParameterMaps {
+actual open class ParameterMaps {
 
-    companion object {
+    actual companion object {
 
         @JvmStatic
-        fun <K, V> of(): SortedMap<K, V> =
+        actual fun <K, V> of(): SortedMap<K, V> =
             Collections.emptySortedMap()
 
         @JvmStatic
-        fun <K, V> of(key: K, value: V): SortedMap<K, V> {
+        actual fun <K, V> of(key: K, value: V): SortedMap<K, V> {
             if (value == null) {
                 return Collections.emptySortedMap()
             }
@@ -23,7 +23,7 @@ open class ParameterMaps {
         }
 
         @JvmStatic
-        fun <K, V> of(
+        actual fun <K, V> of(
             key1: K, value1: V,
             key2: K, value2: V
         ): SortedMap<K, V> {
@@ -41,7 +41,7 @@ open class ParameterMaps {
         }
 
         @JvmStatic
-        fun <K, V> of(
+        actual fun <K, V> of(
             key1: K, value1: V,
             key2: K, value2: V,
             key3: K, value3: V

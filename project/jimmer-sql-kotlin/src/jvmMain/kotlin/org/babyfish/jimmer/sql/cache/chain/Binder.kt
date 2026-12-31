@@ -3,17 +3,17 @@ package org.babyfish.jimmer.sql.cache.chain
 import org.babyfish.jimmer.meta.ImmutableProp
 import org.babyfish.jimmer.meta.ImmutableType
 
-interface Binder<K> {
+actual interface Binder<K> {
 
-    fun type(): ImmutableType?
+    actual fun type(): ImmutableType?
 
-    fun prop(): ImmutableProp?
+    actual fun prop(): ImmutableProp?
 
-    fun tracingMode(): TrackingMode = TrackingMode.NONE
+    actual open fun tracingMode(): TrackingMode = TrackingMode.NONE
 
-    fun deleteAll(keys: Collection<@JvmSuppressWildcards K>, reason: Any?)
+    actual fun deleteAll(keys: Collection<@JvmSuppressWildcards K>, reason: Any?)
 
-    enum class TrackingMode {
+    actual enum class TrackingMode {
         NONE,
         CONSUMER,
         PRODUCER

@@ -3,7 +3,7 @@ package org.babyfish.jimmer.sql.di
 import org.babyfish.jimmer.sql.JSqlClient
 import java.lang.reflect.Constructor
 
-interface StrategyProvider<T> {
+actual interface StrategyProvider<T> {
 
     @Throws(Exception::class)
     @Suppress("UNCHECKED_CAST")

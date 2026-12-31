@@ -1,13 +1,12 @@
 package org.babyfish.jimmer.sql.meta
 
-@FunctionalInterface
-fun interface MetaStringResolver {
+actual fun interface MetaStringResolver {
 
-    fun resolve(value: String): String?
+    actual fun resolve(value: String): String?
 
-    companion object {
+    actual companion object {
 
         @JvmField
-        val NO_OP: MetaStringResolver = MetaStringResolver { it }
+        actual val NO_OP: MetaStringResolver = MetaStringResolver { it }
     }
 }

@@ -12,7 +12,7 @@ import org.babyfish.jimmer.sql.ast.impl.AbstractMutableStatementImpl
 import org.babyfish.jimmer.sql.ast.impl.AstContext
 import org.babyfish.jimmer.sql.ast.impl.table.StatementContext
 import org.babyfish.jimmer.sql.ast.impl.table.TableImplementor
-import org.babyfish.jimmer.sql.ast.impl.util.JdbcOptionValidator
+import org.babyfish.jimmer.sql.ast.impl.util.SqlOptionValidator
 import org.babyfish.jimmer.sql.ast.query.ConfigurableRootQuery
 import org.babyfish.jimmer.sql.ast.query.MutableRootQuery
 import org.babyfish.jimmer.sql.ast.query.Order
@@ -31,7 +31,7 @@ import org.babyfish.jimmer.sql.ast.tuple.Tuple8
 import org.babyfish.jimmer.sql.ast.tuple.Tuple9
 import org.babyfish.jimmer.sql.exception.ExecutionException
 import org.babyfish.jimmer.sql.runtime.ExecutionPurpose
-import org.babyfish.jimmer.sql.runtime.JdbcOptions
+import org.babyfish.jimmer.sql.runtime.SqlOptions
 import org.babyfish.jimmer.sql.runtime.JSqlClientImplementor
 import org.babyfish.jimmer.sql.runtime.TupleCreator
 import org.babyfish.jimmer.sql.runtime.TupleMapper
@@ -44,7 +44,7 @@ open class MutableRootQueryImpl<T : TableLike<*>> : AbstractMutableQueryImpl, Mu
 
     private var typeMatchMode: TypeMatchMode = TypeMatchMode.POLYMORPHIC
 
-    private var jdbcOptions: JdbcOptions = JdbcOptions.EMPTY
+    private var jdbcOptions: SqlOptions = SqlOptions.EMPTY
 
     private var typeMatchPredicateApplied: Boolean = false
 
@@ -316,14 +316,14 @@ open class MutableRootQueryImpl<T : TableLike<*>> : AbstractMutableQueryImpl, Mu
 
     override fun jdbcFetchSize(fetchSize: Int?): MutableRootQuery<T> {
         validateMutable()
-        JdbcOptionValidator.validateLocalFetchSize(fetchSize)
+        SqlOptionValidator.validateLocalFetchSize(fetchSize)
         jdbcOptions = jdbcOptions.fetchSize(fetchSize)
         return this
     }
 
     override fun jdbcQueryTimeout(queryTimeout: Int?): MutableRootQuery<T> {
         validateMutable()
-        JdbcOptionValidator.validateLocalQueryTimeout(queryTimeout)
+        SqlOptionValidator.validateLocalQueryTimeout(queryTimeout)
         jdbcOptions = jdbcOptions.queryTimeout(queryTimeout)
         return this
     }

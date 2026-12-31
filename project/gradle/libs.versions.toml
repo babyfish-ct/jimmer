@@ -25,8 +25,9 @@ jspecify = "1.0.0"
 junit = "5.13.4"
 kafka = "0.10.0.0"
 kotlinpoet = "2.2.0"
-ksp = "2.1.20-2.0.0"
-kspTest = "0.7.1"
+kotlinxDatetime = "0.8.0"
+ksp = "2.3.15"
+kspTest = "0.14.0"
 lombok = "1.18.38"
 mapstruct = "1.5.3.Final"
 mysql = "8.0.29"
@@ -105,6 +106,7 @@ kafka-connect-api = { group = "org.apache.kafka", name = "connect-api", version.
 kotlin-reflect = { group = "org.jetbrains.kotlin", name = "kotlin-reflect" }
 kotlin-stdlib = { group = "org.jetbrains.kotlin", name = "kotlin-stdlib" }
 kotlin-test = { group = "org.jetbrains.kotlin", name = "kotlin-test" }
+kotlinx-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "kotlinxDatetime" }
 
 kotlinpoet = { group = "com.squareup", name = "kotlinpoet", version.ref = "kotlinpoet" }
 kotlinpoet-ksp = { group = "com.squareup", name = "kotlinpoet-ksp", version.ref = "kotlinpoet" }

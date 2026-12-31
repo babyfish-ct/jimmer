@@ -5,25 +5,26 @@ import org.babyfish.jimmer.meta.ImmutableProp
 import org.babyfish.jimmer.meta.ImmutableType
 import org.babyfish.jimmer.meta.TargetLevel
 import org.babyfish.jimmer.sql.JSqlClient
+import org.babyfish.jimmer.sql.compat.PlatformClass
 import org.babyfish.jimmer.sql.fetcher.Fetcher
 import org.babyfish.jimmer.sql.fetcher.IdOnlyFetchType
 import org.babyfish.jimmer.sql.fetcher.impl.FetcherImpl
 import org.babyfish.jimmer.sql.fetcher.impl.FetcherImplementor
-import java.sql.Connection
+import org.babyfish.jimmer.sql.runtime.SqlConnection
 import java.util.Collections
 
 @FunctionalInterface
-fun interface CacheLoader<K, V> {
+actual fun interface CacheLoader<K, V> {
 
-    fun loadAll(keys: Collection<@JvmSuppressWildcards K>): Map<K, V>
+    actual fun loadAll(keys: Collection<@JvmSuppressWildcards K>): Map<K, V>
 
-    companion object {
+    actual companion object {
 
         @JvmStatic
         fun <K, V> objectLoader(
             sqlClient: JSqlClient,
-            con: Connection,
-            entityType: Class<V>
+            con: SqlConnection,
+            entityType: PlatformClass<V>
         ): CacheLoader<K, V> =
             CacheLoader { keys ->
                 sqlClient.entities
@@ -42,15 +43,15 @@ class ObjectCacheFetchers {
 
         @Suppress("UNCHECKED_CAST")
         @JvmStatic
-        fun <V> of(type: Class<V>): Fetcher<V> =
+        fun <V> of(type: PlatformClass<V>): Fetcher<V> =
             CACHE.get(type) as Fetcher<V>
 
-        private fun create(type: Class<*>): Fetcher<*> =
+        private fun create(type: PlatformClass<*>): Fetcher<*> =
             create(ImmutableType.get(type), Collections.emptySet())
 
         @Suppress("UNCHECKED_CAST")
         private fun create(immutableType: ImmutableType, inheritedPropNames: Set<String>): Fetcher<*> {
-            var fetcher: Fetcher<*> = FetcherImpl(immutableType.javaClass as Class<Any>)
+            var fetcher: Fetcher<*> = FetcherImpl(immutableType.javaClass as PlatformClass<Any>)
             for (prop in immutableType.objectCacheProps.values) {
                 if (inheritedPropNames.contains(prop.name)) {
                     continue

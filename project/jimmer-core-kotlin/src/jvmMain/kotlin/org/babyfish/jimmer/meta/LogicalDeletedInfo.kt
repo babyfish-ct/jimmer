@@ -20,7 +20,7 @@ import java.util.Objects
 import java.util.UUID
 import java.util.function.Supplier
 
-class LogicalDeletedInfo private constructor(
+actual class LogicalDeletedInfo private constructor(
     val prop: ImmutableProp,
     val columnName: String?,
     val type: Class<*>,

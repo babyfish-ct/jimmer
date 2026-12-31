@@ -1,0 +1,57 @@
+export org.babyfish.jimmer.sql.kt.common.model.flat.Company
+    -> package org.babyfish.jimmer.sql.kt.common.model.flat.dto
+
+CompanyView {
+    #allScalars
+    value?
+    flat(street) {
+        #allScalars
+        -id
+        flat(city) {
+            #allScalars
+            -id
+            flat(province) {
+                #allScalars
+                -id
+                flat(country) {
+                    #allScalars
+                    -id
+                }
+            }
+        }
+    }
+    tag: Int
+    tag2: Double
+}
+
+MixedCompanyView {
+    #allScalars
+    value?
+    flat(street) {
+        #allScalars
+        -id
+        flat(city) {
+            #allScalars
+            -id
+            province {
+                #allScalars
+                -id
+                country {
+                    #allScalars
+                    -id
+                }
+            }
+        }
+    }
+}
+
+CompanyInput {
+    #allScalars
+    id(street) as streetId
+}
+
+dynamic input DynamicCompanyInput {
+    companyName?
+    value?
+    id(street)? as streetId
+}

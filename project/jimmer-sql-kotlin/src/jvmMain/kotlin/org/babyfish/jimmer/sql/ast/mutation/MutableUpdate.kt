@@ -3,7 +3,7 @@ package org.babyfish.jimmer.sql.ast.mutation
 import org.babyfish.jimmer.lang.OldChain
 import org.babyfish.jimmer.sql.ast.Executable
 import org.babyfish.jimmer.sql.ast.Expression
-import org.babyfish.jimmer.sql.ast.JdbcConfigurable
+import org.babyfish.jimmer.sql.ast.SqlConfigurable
 import org.babyfish.jimmer.sql.ast.Predicate
 import org.babyfish.jimmer.sql.ast.PropExpression
 import org.babyfish.jimmer.sql.ast.TypeMatchMode
@@ -12,7 +12,7 @@ import org.babyfish.jimmer.sql.ast.query.selectable.ReturningSelectable
 import java.util.function.Supplier
 
 interface MutableUpdate :
-    Filterable, Executable<Int>, ReturningSelectable, JdbcConfigurable<MutableUpdate> {
+    Filterable, Executable<Int>, ReturningSelectable, SqlConfigurable<MutableUpdate> {
 
     @OldChain
     fun setTypeMatchMode(mode: TypeMatchMode): MutableUpdate

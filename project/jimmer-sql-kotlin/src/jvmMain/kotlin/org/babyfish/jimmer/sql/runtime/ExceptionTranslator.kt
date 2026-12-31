@@ -82,7 +82,7 @@ package org.babyfish.jimmer.sql.runtime
  *          Note, this generic type must be specified by any class
  *          implements this interface, otherwise, exception will be raised
  */
-fun interface ExceptionTranslator<E : Exception> {
+actual fun interface ExceptionTranslator<E : Exception> {
 
     /**
      * Translate the exception.
@@ -100,19 +100,19 @@ fun interface ExceptionTranslator<E : Exception> {
      * If you think that wrapper is unacceptable,
      * please return runtime exception.
      */
-    fun translate(exception: E, args: Args?): Exception?
+    actual fun translate(exception: E, args: Args?): Exception?
 
-    interface Args {
-        fun sqlClient(): JSqlClientImplementor
-        fun sql(): String
-        fun purpose(): ExecutionPurpose
-        fun ctx(): ExecutorContext?
+    actual interface Args {
+        actual fun sqlClient(): JSqlClientImplementor
+        actual fun sql(): String
+        actual fun purpose(): ExecutionPurpose
+        actual fun ctx(): ExecutorContext?
     }
 
-    companion object {
+    actual companion object {
 
         @JvmStatic
-        fun of(translators: Collection<@JvmSuppressWildcards ExceptionTranslator<*>>?): ExceptionTranslator<Exception>? =
+        actual fun of(translators: Collection<@JvmSuppressWildcards ExceptionTranslator<*>>?): ExceptionTranslator<Exception>? =
             RuntimeExceptionTranslator.of(translators)
     }
 }

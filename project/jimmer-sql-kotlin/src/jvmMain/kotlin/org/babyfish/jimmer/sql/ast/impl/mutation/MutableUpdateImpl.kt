@@ -32,7 +32,7 @@ import org.babyfish.jimmer.sql.ast.impl.table.StatementContext
 import org.babyfish.jimmer.sql.ast.impl.table.TableImplementor
 import org.babyfish.jimmer.sql.ast.impl.table.TableLikeImplementor
 import org.babyfish.jimmer.sql.ast.impl.table.TableProxies
-import org.babyfish.jimmer.sql.ast.impl.util.JdbcOptionValidator
+import org.babyfish.jimmer.sql.ast.impl.util.SqlOptionValidator
 import org.babyfish.jimmer.sql.ast.mutation.MutableUpdate
 import org.babyfish.jimmer.sql.ast.table.Table
 import org.babyfish.jimmer.sql.ast.table.TableEx
@@ -59,7 +59,7 @@ import org.babyfish.jimmer.sql.runtime.ConnectionManager
 import org.babyfish.jimmer.sql.runtime.ExecutionPurpose
 import org.babyfish.jimmer.sql.runtime.Executor
 import org.babyfish.jimmer.sql.runtime.JSqlClientImplementor
-import org.babyfish.jimmer.sql.runtime.JdbcOptions
+import org.babyfish.jimmer.sql.runtime.SqlOptions
 import org.babyfish.jimmer.sql.runtime.Selectors
 import org.babyfish.jimmer.sql.runtime.SqlBuilder
 import org.babyfish.jimmer.sql.runtime.TableUsedState
@@ -87,7 +87,7 @@ open class MutableUpdateImpl :
 
     private var typeMatchMode: TypeMatchMode = TypeMatchMode.AUTO
 
-    private var jdbcOptions: JdbcOptions = JdbcOptions.EMPTY
+    private var jdbcOptions: SqlOptions = SqlOptions.EMPTY
 
     private var typeMatchPredicateApplied: Boolean = false
 
@@ -165,14 +165,14 @@ open class MutableUpdateImpl :
 
     override fun jdbcFetchSize(fetchSize: Int?): MutableUpdateImpl {
         validateMutable()
-        JdbcOptionValidator.validateLocalFetchSize(fetchSize)
+        SqlOptionValidator.validateLocalFetchSize(fetchSize)
         jdbcOptions = jdbcOptions.fetchSize(fetchSize)
         return this
     }
 
     override fun jdbcQueryTimeout(queryTimeout: Int?): MutableUpdateImpl {
         validateMutable()
-        JdbcOptionValidator.validateLocalQueryTimeout(queryTimeout)
+        SqlOptionValidator.validateLocalQueryTimeout(queryTimeout)
         jdbcOptions = jdbcOptions.queryTimeout(queryTimeout)
         return this
     }
@@ -525,7 +525,7 @@ open class MutableUpdateImpl :
         con: Connection,
         selections: List<Selection<*>>,
         tupleCreator: TupleCreator<R>?,
-        jdbcOptions: JdbcOptions
+        jdbcOptions: SqlOptions
     ): List<R> {
         if (assignmentMap.isEmpty()) {
             return emptyList()
@@ -553,7 +553,7 @@ open class MutableUpdateImpl :
         con: Connection?,
         selections: List<Selection<*>>,
         tupleCreator: TupleCreator<R>?,
-        jdbcOptions: JdbcOptions
+        jdbcOptions: SqlOptions
     ): Stream<R> {
         if (assignmentMap.isEmpty()) {
             return Stream.empty()
@@ -579,7 +579,7 @@ open class MutableUpdateImpl :
         con: Connection,
         selections: List<Selection<*>>,
         tupleCreator: TupleCreator<R>?,
-        jdbcOptions: JdbcOptions
+        jdbcOptions: SqlOptions
     ): List<R> {
         val oldRowMap = selectRowsForTrigger(builder, con)
         if (oldRowMap.isEmpty()) {
@@ -599,7 +599,7 @@ open class MutableUpdateImpl :
         con: Connection?,
         selections: List<Selection<*>>,
         tupleCreator: TupleCreator<R>?,
-        jdbcOptions: JdbcOptions
+        jdbcOptions: SqlOptions
     ): Stream<R> {
         val scope = sqlClient.connectionManager.open(con)
         val actualCon = scope.connection()
@@ -638,7 +638,7 @@ open class MutableUpdateImpl :
         con: Connection,
         selections: List<Selection<*>>,
         tupleCreator: TupleCreator<R>?,
-        jdbcOptions: JdbcOptions
+        jdbcOptions: SqlOptions
     ): List<R> {
         val sqlResult = builder.build()
         return Selectors.select(
@@ -659,7 +659,7 @@ open class MutableUpdateImpl :
         con: Connection?,
         selections: List<Selection<*>>,
         tupleCreator: TupleCreator<R>?,
-        jdbcOptions: JdbcOptions,
+        jdbcOptions: SqlOptions,
         beforeClose: Runnable?
     ): Stream<R> {
         val sqlResult = builder.build()
@@ -689,7 +689,7 @@ open class MutableUpdateImpl :
         connectionManager: ConnectionManager,
         selections: List<Selection<*>>,
         tupleCreator: TupleCreator<R>?,
-        jdbcOptions: JdbcOptions,
+        jdbcOptions: SqlOptions,
         beforeClose: Runnable?,
         connectionValidator: Consumer<Connection>?
     ): Stream<R> {
@@ -1563,7 +1563,7 @@ open class MutableUpdateImpl :
     private inner class UpdateSelectionExecutable<R>(
         private val selections: List<Selection<*>>,
         private val tupleCreator: TupleCreator<R>?,
-        private val jdbcOptions: JdbcOptions
+        private val jdbcOptions: SqlOptions
     ) : SelectionExecutable<R> {
 
         override fun execute(con: Connection?): List<R> =

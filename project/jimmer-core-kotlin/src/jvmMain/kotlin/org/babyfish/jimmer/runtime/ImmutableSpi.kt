@@ -3,30 +3,30 @@ package org.babyfish.jimmer.runtime
 import org.babyfish.jimmer.meta.ImmutableType
 import org.babyfish.jimmer.meta.PropId
 
-interface ImmutableSpi {
+actual interface ImmutableSpi {
 
-    fun __isLoaded(prop: PropId): Boolean
+    actual fun __isLoaded(prop: PropId): Boolean
 
-    fun __isLoaded(prop: String): Boolean
+    actual fun __isLoaded(prop: String): Boolean
 
-    fun __isVisible(prop: PropId): Boolean
+    actual fun __isVisible(prop: PropId): Boolean
 
-    fun __isVisible(prop: String): Boolean
+    actual fun __isVisible(prop: String): Boolean
 
-    fun __get(prop: PropId): Any?
+    actual fun __get(prop: PropId): Any?
 
-    fun __get(prop: String): Any?
+    actual fun __get(prop: String): Any?
 
-    fun __hashCode(shallow: Boolean): Int
+    actual fun __hashCode(shallow: Boolean): Int
 
-    fun __equals(obj: Any?, shallow: Boolean): Boolean
+    actual fun __equals(obj: Any?, shallow: Boolean): Boolean
 
-    fun __type(): ImmutableType
+    actual fun __type(): ImmutableType
 
-    companion object {
+    actual companion object {
 
         @JvmStatic
-        fun equals(a: Any?, b: Any?, shallow: Boolean): Boolean =
+        actual fun equals(a: Any?, b: Any?, shallow: Boolean): Boolean =
             if (a != null) (a as ImmutableSpi).__equals(b, shallow) else b == null
     }
 }

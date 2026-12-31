@@ -1,10 +1,10 @@
 package org.babyfish.jimmer.meta
 
-abstract class PropId internal constructor() {
+actual abstract class PropId internal actual constructor() {
 
-    abstract fun asIndex(): Int
+    actual abstract fun asIndex(): Int
 
-    abstract fun asName(): String
+    actual abstract fun asName(): String
 
     private class Index(value: Int) : PropId() {
 
@@ -65,13 +65,13 @@ abstract class PropId internal constructor() {
         override fun toString(): String = value
     }
 
-    companion object {
+    actual companion object {
 
         @Suppress("UNCHECKED_CAST")
         private fun <T> unsafeNull(): T = null as T
 
         @JvmStatic
-        fun byIndex(index: Int): PropId {
+        actual fun byIndex(index: Int): PropId {
             if (index < Index.CACHED_INDICES.size) {
                 return Index.CACHED_INDICES[index]
             }
@@ -79,6 +79,6 @@ abstract class PropId internal constructor() {
         }
 
         @JvmStatic
-        fun byName(name: String?): PropId = Name(name)
+        actual fun byName(name: String?): PropId = Name(name)
     }
 }

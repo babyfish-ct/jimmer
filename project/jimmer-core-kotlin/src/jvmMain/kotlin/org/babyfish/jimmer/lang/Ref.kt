@@ -11,16 +11,16 @@ package org.babyfish.jimmer.lang
  * not only its internal value is allowed to be null,
  * the Ref itself can also be null, to represent unknown data.
  */
-class Ref<T> private constructor(
-    val value: T?
+actual class Ref<T> private constructor(
+    actual val value: T?
 ) {
-    companion object {
+    actual companion object {
 
         private val EMPTY = Ref<Any>(null)
 
         @Suppress("UNCHECKED_CAST")
         @JvmStatic
-        fun <T> of(value: T?): Ref<T> =
+        actual fun <T> of(value: T?): Ref<T> =
             if (value === null) {
                 EMPTY as Ref<T>
             } else {
@@ -29,7 +29,7 @@ class Ref<T> private constructor(
 
         @Suppress("UNCHECKED_CAST")
         @JvmStatic
-        fun <T> empty(): Ref<T> =
+        actual fun <T> empty(): Ref<T> =
             EMPTY as Ref<T>
     }
 }

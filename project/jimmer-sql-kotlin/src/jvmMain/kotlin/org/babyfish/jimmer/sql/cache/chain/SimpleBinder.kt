@@ -1,33 +1,33 @@
 package org.babyfish.jimmer.sql.cache.chain
 
+import org.babyfish.jimmer.sql.compat.PlatformSortedMap
 import java.util.Collections
-import java.util.SortedMap
 
-interface SimpleBinder<K, V> : Binder<K> {
+actual interface SimpleBinder<K, V> : Binder<K> {
 
-    fun getAll(keys: Collection<@JvmSuppressWildcards K>): Map<K, V>
+    actual fun getAll(keys: Collection<@JvmSuppressWildcards K>): Map<K, V>
 
-    fun setAll(map: Map<@JvmSuppressWildcards K, @JvmSuppressWildcards V>)
+    actual fun setAll(map: Map<@JvmSuppressWildcards K, @JvmSuppressWildcards V>)
 
-    override fun deleteAll(keys: Collection<@JvmSuppressWildcards K>, reason: Any?)
+    actual override fun deleteAll(keys: Collection<@JvmSuppressWildcards K>, reason: Any?)
 
-    interface Parameterized<K, V> : SimpleBinder<K, V> {
+    actual interface Parameterized<K, V> : SimpleBinder<K, V> {
 
-        override fun getAll(keys: Collection<@JvmSuppressWildcards K>): Map<K, V> =
+        actual override open fun getAll(keys: Collection<@JvmSuppressWildcards K>): Map<K, V> =
             getAll(keys, Collections.emptySortedMap())
 
-        override fun setAll(map: Map<@JvmSuppressWildcards K, @JvmSuppressWildcards V>) {
+        actual override open fun setAll(map: Map<@JvmSuppressWildcards K, @JvmSuppressWildcards V>) {
             setAll(map, Collections.emptySortedMap())
         }
 
-        fun getAll(
+        actual fun getAll(
             keys: Collection<@JvmSuppressWildcards K>,
-            parameterMap: SortedMap<String, Any>
+            parameterMap: PlatformSortedMap<String, Any>
         ): Map<K, V>
 
-        fun setAll(
+        actual fun setAll(
             map: Map<@JvmSuppressWildcards K, @JvmSuppressWildcards V>,
-            parameterMap: SortedMap<String, Any>
+            parameterMap: PlatformSortedMap<String, Any>
         )
     }
 }

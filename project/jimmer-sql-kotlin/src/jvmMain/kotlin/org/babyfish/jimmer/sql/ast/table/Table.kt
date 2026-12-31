@@ -10,7 +10,7 @@ import org.babyfish.jimmer.sql.ast.query.Example
 import org.babyfish.jimmer.sql.ast.table.spi.TableLike
 import org.babyfish.jimmer.sql.fetcher.Fetcher
 
-interface Table<E> : TableLike<E>, TableDelegate<E>, TableTypeProvider, Selection<E>, Props {
+actual interface Table<E> : TableLike<E>, TableDelegate<E>, TableTypeProvider, Selection<E>, Props {
 
     /**
      * Shortcut for `this.id().eq(other.id())`

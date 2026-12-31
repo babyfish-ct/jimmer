@@ -119,11 +119,11 @@ class InputBuilderGenerator(
                                     if (inputModifier == DtoModifier.FIXED) {
                                         beginControlFlow("if (!%L)", builderStatePropName)
                                         add(
-                                            "throw %T.unknownNullableProperty(%T::class.java, %S)",
-                                            INPUT_CLASS_NAME,
-                                            parentGenerator.getDtoClassName(),
-                                            prop.name
+                                            "throw %T.unknownNullableProperty(",
+                                            INPUT_CLASS_NAME
                                         )
+                                        add(parentGenerator.platformClassCode(parentGenerator.getDtoClassName()))
+                                        add(", %S)", prop.name)
                                         nextControlFlow("else")
                                         addArg(prop)
                                         endControlFlow()
@@ -149,12 +149,9 @@ class InputBuilderGenerator(
     private fun CodeBlock.Builder.addArg(prop: AbstractProp) {
         add(prop.name)
         if (!prop.isNullable) {
-            add(
-                " ?: throw %T.unknownNonNullProperty(%T::class.java, %S)",
-                INPUT_CLASS_NAME,
-                parentGenerator.getDtoClassName(),
-                prop.name
-            )
+            add(" ?: throw %T.unknownNonNullProperty(", INPUT_CLASS_NAME)
+            add(parentGenerator.platformClassCode(parentGenerator.getDtoClassName()))
+            add(", %S)", prop.name)
         }
     }
 
@@ -173,7 +170,7 @@ class InputBuilderGenerator(
         val typeNames = mutableSetOf<String>()
         for (anno in prop.annotations) {
             if (acceptsFunction(anno.qualifiedName) && typeNames.add(anno.qualifiedName)) {
-                addAnnotation(DtoGenerator.annotationOf(anno, parentGenerator.ctx.resolver))
+                addAnnotation(DtoGenerator.annotationOf(anno, parentGenerator.ctx.resolver, native = parentGenerator.ctx.isNativeTarget))
             }
         }
         val base = prop.basePropOrNull as? ImmutableProp ?: return

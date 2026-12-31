@@ -41,7 +41,7 @@ object Selectors {
             selections,
             tupleCreator,
             purpose,
-            JdbcOptions.EMPTY
+            SqlOptions.EMPTY
         )
 
     @JvmStatic
@@ -54,7 +54,7 @@ object Selectors {
         selections: List<@JvmSuppressWildcards Selection<*>>,
         tupleCreator: TupleCreator<*>?,
         purpose: ExecutionPurpose,
-        jdbcOptions: JdbcOptions,
+        jdbcOptions: SqlOptions,
     ): List<R> {
         val effectiveJdbcOptions = effectiveJdbcOptions(sqlClient, jdbcOptions)
         val rows: List<R> = sqlClient.executor.execute(
@@ -92,7 +92,7 @@ object Selectors {
         selections: List<@JvmSuppressWildcards Selection<*>>,
         tupleCreator: TupleCreator<*>?,
         purpose: ExecutionPurpose,
-        jdbcOptions: JdbcOptions,
+        jdbcOptions: SqlOptions,
         forUpdate: Boolean,
     ): Stream<R> {
         validateStreamSelections(sqlClient, selections)
@@ -124,7 +124,7 @@ object Selectors {
         selections: List<@JvmSuppressWildcards Selection<*>>,
         tupleCreator: TupleCreator<*>?,
         purpose: ExecutionPurpose,
-        jdbcOptions: JdbcOptions,
+        jdbcOptions: SqlOptions,
         beforeClose: Runnable?,
         connectionValidator: Consumer<Connection>?,
     ): Stream<R> {
@@ -221,7 +221,7 @@ object Selectors {
             selections,
             tupleCreator,
             purpose,
-            JdbcOptions.EMPTY,
+            SqlOptions.EMPTY,
             forUpdate
         )
 
@@ -235,7 +235,7 @@ object Selectors {
         selections: List<@JvmSuppressWildcards Selection<*>>,
         tupleCreator: TupleCreator<*>?,
         purpose: ExecutionPurpose,
-        jdbcOptions: JdbcOptions,
+        jdbcOptions: SqlOptions,
         forUpdate: Boolean,
     ): List<R> =
         sqlClient.getSlaveConnectionManager(forUpdate).execute<List<R>>(con) { conn ->
@@ -338,15 +338,15 @@ object Selectors {
 
     private fun effectiveJdbcOptions(
         sqlClient: JSqlClientImplementor,
-        jdbcOptions: JdbcOptions,
-    ): JdbcOptions {
+        jdbcOptions: SqlOptions,
+    ): SqlOptions {
         val fetchSize = jdbcOptions.fetchSize ?: sqlClient.defaultJdbcFetchSize
         val queryTimeout = jdbcOptions.queryTimeout ?: sqlClient.defaultJdbcQueryTimeout
-        return JdbcOptions.of(fetchSize, queryTimeout)
+        return SqlOptions.of(fetchSize, queryTimeout)
     }
 
     @Throws(SQLException::class)
-    private fun applyJdbcOptions(stmt: PreparedStatement, jdbcOptions: JdbcOptions) {
+    private fun applyJdbcOptions(stmt: PreparedStatement, jdbcOptions: SqlOptions) {
         val fetchSize = jdbcOptions.fetchSize
         if (fetchSize != null) {
             stmt.setFetchSize(fetchSize)

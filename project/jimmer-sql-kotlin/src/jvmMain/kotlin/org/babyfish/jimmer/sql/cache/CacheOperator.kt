@@ -1,27 +1,28 @@
 package org.babyfish.jimmer.sql.cache
 
 import org.babyfish.jimmer.sql.JSqlClient
+import org.babyfish.jimmer.sql.compat.PlatformRunnable
 
-interface CacheOperator {
+actual interface CacheOperator {
 
-    fun initialize(sqlClient: JSqlClient?) {}
+    actual open fun initialize(sqlClient: JSqlClient?) {}
 
-    fun delete(cache: UsedCache<Any, *>, key: Any?, reason: Any?)
+    actual fun delete(cache: UsedCache<Any, *>, key: Any?, reason: Any?)
 
-    fun deleteAll(
+    actual fun deleteAll(
         cache: UsedCache<Any, *>,
         keys: Collection<@JvmSuppressWildcards Any?>,
         reason: Any?
     )
 
-    companion object {
+    actual companion object {
 
         @JvmStatic
-        fun isSuspending(): Boolean =
+        actual fun isSuspending(): Boolean =
             Suspending.LOCAL.get() != null
 
         @JvmStatic
-        fun suspending(block: Runnable) {
+        actual fun suspending(block: PlatformRunnable) {
             if (Suspending.LOCAL.get() != null) {
                 block.run()
             } else {

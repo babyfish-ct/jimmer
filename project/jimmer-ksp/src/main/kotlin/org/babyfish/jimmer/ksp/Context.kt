@@ -40,6 +40,10 @@ class Context(
     val isBuddyIgnoreResourceGeneration: Boolean =
         environment.options["jimmer.buddy.ignoreResourceGeneration"]?.trim() == "true"
 
+    val isJvmTarget: Boolean = KspPlatform.isJvmTarget(environment.platforms)
+
+    val isNativeTarget: Boolean = KspPlatform.isNativeTarget(environment.platforms)
+
 
     private val sourceTypeFilter = SourceTypeFilter(
         environment.options["jimmer.source.includes"],

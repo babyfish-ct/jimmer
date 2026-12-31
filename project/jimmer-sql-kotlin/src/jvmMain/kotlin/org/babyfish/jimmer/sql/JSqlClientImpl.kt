@@ -16,7 +16,7 @@ import org.babyfish.jimmer.sql.ast.impl.query.*
 import org.babyfish.jimmer.sql.ast.impl.table.JWeakJoinLambdaFactory
 import org.babyfish.jimmer.sql.ast.impl.table.WeakJoinHandle
 import org.babyfish.jimmer.sql.ast.impl.table.WeakJoinLambda
-import org.babyfish.jimmer.sql.ast.impl.util.JdbcOptionValidator
+import org.babyfish.jimmer.sql.ast.impl.util.SqlOptionValidator
 import org.babyfish.jimmer.sql.ast.mutation.MutableDelete
 import org.babyfish.jimmer.sql.ast.mutation.MutableInsert
 import org.babyfish.jimmer.sql.ast.mutation.MutableUpdate
@@ -1200,13 +1200,13 @@ class JSqlClientImpl private constructor(
         }
 
         override fun setDefaultJdbcFetchSize(fetchSize: Int?): JSqlClient.Builder {
-            JdbcOptionValidator.validateDefaultFetchSize(fetchSize)
+            SqlOptionValidator.validateDefaultFetchSize(fetchSize)
             _defaultJdbcFetchSize = fetchSize
             return this
         }
 
         override fun setDefaultJdbcQueryTimeout(queryTimeout: Int?): JSqlClient.Builder {
-            JdbcOptionValidator.validateDefaultQueryTimeout(queryTimeout)
+            SqlOptionValidator.validateDefaultQueryTimeout(queryTimeout)
             _defaultJdbcQueryTimeout = queryTimeout
             return this
         }
@@ -1605,8 +1605,7 @@ class JSqlClientImpl private constructor(
 
             createTriggers()
             val triggers = _triggers!!
-            val caches = CachesImpl.of(
-                cacheConfig,
+            val caches = cacheConfig.build(
                 _microServiceName,
                 entityManager(),
                 triggers,

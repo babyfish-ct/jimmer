@@ -12,15 +12,15 @@ import org.babyfish.jimmer.sql.meta.SqlTemplate
 import org.babyfish.jimmer.sql.meta.Storage
 import java.lang.reflect.Type
 
-interface ImmutableProp {
+actual interface ImmutableProp {
 
-    val declaringType: ImmutableType
+    actual val declaringType: ImmutableType
 
-    val id: PropId
+    actual val id: PropId
 
-    val name: String
+    actual val name: String
 
-    val category: ImmutablePropCategory
+    actual val category: ImmutablePropCategory
 
     val elementClass: Class<*>
 
@@ -94,7 +94,7 @@ interface ImmutableProp {
 
     val isColumnDefinition: Boolean
 
-    val isMiddleTableDefinition: Boolean
+    actual val isMiddleTableDefinition: Boolean
 
     val isRecursive: Boolean
 
@@ -109,7 +109,7 @@ interface ImmutableProp {
     val isMappedId: Boolean
         get() = declaringType.isMappedIdProp(this)
 
-    val targetType: ImmutableType
+    actual val targetType: ImmutableType
 
     val orderedItems: List<OrderedItem>
 
@@ -143,7 +143,7 @@ interface ImmutableProp {
                 .reduceOrNull { left, right -> left.thenComparing(right) }
         }
 
-    val mappedBy: ImmutableProp?
+    actual val mappedBy: ImmutableProp?
 
     val opposite: ImmutableProp?
 

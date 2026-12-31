@@ -1,11 +1,13 @@
 package org.babyfish.jimmer.ksp.immutable.generator
 
 import com.squareup.kotlinpoet.*
+import org.babyfish.jimmer.ksp.Context
 import org.babyfish.jimmer.ksp.immutable.meta.ImmutableProp
 import org.babyfish.jimmer.ksp.immutable.meta.ImmutableType
 import org.babyfish.jimmer.ksp.util.generatedAnnotation
 
 class BuilderGenerator(
+    private val ctx: Context,
     private val type: ImmutableType,
     private val parent: TypeSpec.Builder,
     private val excludedUserTypePrefixes: List<String>
@@ -37,7 +39,7 @@ class BuilderGenerator(
     private fun TypeSpec.Builder.addField() {
         addProperty(
             PropertySpec
-                .builder("__draft", type.draftClassName("$", "DraftImpl"))
+                .builder("__draft", type.draftClassName(producerName(ctx), "DraftImpl"))
                 .addModifiers(KModifier.PRIVATE)
                 .build()
         )
@@ -54,14 +56,14 @@ class BuilderGenerator(
                         .apply {
                             addStatement(
                                 "__draft = %T(null, base)",
-                                type.draftClassName("$", "DraftImpl")
+                                type.draftClassName(producerName(ctx), "DraftImpl")
                             )
                             val props = type.properties.values.filter { isVisibilityControllable(it) }
                             for (prop in props) {
                                 addStatement(
                                     "__draft.__show(%T.byIndex(%T.%L), false)",
                                     PROP_ID_CLASS_NAME,
-                                    type.draftClassName("$"),
+                                    type.draftClassName(producerName(ctx)),
                                     prop.slotName
                                 )
                             }
@@ -94,7 +96,7 @@ class BuilderGenerator(
                         addStatement(
                             "__draft.__show(%T.byIndex(%T.%L), true)",
                             PROP_ID_CLASS_NAME,
-                            type.draftClassName("$"),
+                            type.draftClassName(producerName(ctx)),
                             prop.slotName
                         )
                     } else {
@@ -103,7 +105,7 @@ class BuilderGenerator(
                         addStatement(
                             "__draft.__show(%T.byIndex(%T.%L), true)",
                             PROP_ID_CLASS_NAME,
-                            type.draftClassName("$"),
+                            type.draftClassName(producerName(ctx)),
                             prop.slotName
                         )
                         endControlFlow()

@@ -2,10 +2,10 @@ package org.babyfish.jimmer.evaluation
 
 import org.babyfish.jimmer.runtime.ImmutableSpi
 
-object Evaluators {
+actual object Evaluators {
 
     @JvmStatic
-    fun <T> evaluate(
+    actual fun <T> evaluate(
         immutable: Any?,
         initializedValue: T,
         accumulator: Accumulator<T>

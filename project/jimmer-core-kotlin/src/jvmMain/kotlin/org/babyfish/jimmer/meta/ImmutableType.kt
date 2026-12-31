@@ -7,37 +7,37 @@ import org.babyfish.jimmer.runtime.DraftContext
 import org.babyfish.jimmer.sql.meta.MetadataStrategy
 import java.util.function.BiFunction
 
-interface ImmutableType {
+actual interface ImmutableType {
 
     val javaClass: Class<*>
 
     val isKotlinClass: Boolean
 
-    val isEntity: Boolean
+    actual val isEntity: Boolean
 
-    val isInstantiable: Boolean
+    actual val isInstantiable: Boolean
 
-    val isMappedSuperclass: Boolean
+    actual val isMappedSuperclass: Boolean
 
-    val isEmbeddable: Boolean
+    actual val isEmbeddable: Boolean
 
-    val immutableAnnotation: Annotation?
+    actual val immutableAnnotation: Annotation?
 
     fun isAssignableFrom(type: ImmutableType): Boolean
 
     val primarySuperType: ImmutableType?
 
-    val superTypes: Set<ImmutableType>
+    actual val superTypes: Set<ImmutableType>
 
-    val allTypes: Set<ImmutableType>
+    actual val allTypes: Set<ImmutableType>
 
     val inheritanceRoot: ImmutableType?
 
     val inheritanceInfo: InheritanceInfo?
 
-    val directDerivedTypes: Set<ImmutableType>
+    actual val directDerivedTypes: Set<ImmutableType>
 
-    val allDerivedTypes: Set<ImmutableType>
+    actual val allDerivedTypes: Set<ImmutableType>
 
     fun hasDerivedTypes(): Boolean = directDerivedTypes.isNotEmpty()
 
@@ -45,7 +45,7 @@ interface ImmutableType {
 
     val draftFactory: BiFunction<DraftContext, Any?, Draft>
 
-    val declaredProps: Map<String, ImmutableProp>
+    actual val declaredProps: Map<String, ImmutableProp>
 
     /**
      * The id property declared in this type or super types.
@@ -55,7 +55,7 @@ interface ImmutableType {
      * find id property in current type or super types, if nothing can be found, return null
      * - Otherwise, always returns null
      */
-    val idProp: ImmutableProp
+    actual val idProp: ImmutableProp
 
     /**
      * The version property declared in this type or super types.
@@ -65,7 +65,7 @@ interface ImmutableType {
      * find version property in current type or super types, if nothing can be found, return null
      * - Otherwise, always returns null
      */
-    val versionProp: ImmutableProp?
+    actual val versionProp: ImmutableProp?
 
     /**
      * Get the logical deleted property declared in this type, exclude super types
@@ -87,7 +87,7 @@ interface ImmutableType {
 
     fun isMappedIdProp(prop: ImmutableProp): Boolean
 
-    val props: Map<String, ImmutableProp>
+    actual val props: Map<String, ImmutableProp>
 
     val entityProps: Map<String, ImmutableProp>
 

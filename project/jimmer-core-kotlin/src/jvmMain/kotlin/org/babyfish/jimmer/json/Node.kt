@@ -7,7 +7,7 @@ import java.util.Objects
 import java.util.UUID
 
 /** A JSON value. A missing child returns null, while an explicit JSON null is a node. */
-interface Node {
+actual interface Node {
 
     enum class Kind { NULL, BOOLEAN, NUMBER, STRING, ARRAY, OBJECT }
 

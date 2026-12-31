@@ -115,7 +115,7 @@ class RealTableImpl private constructor(
             return child
         }
         child = RealTableImpl(key, owner, this)
-        putValue(key, child, BiPredicate<RealTable, RealTable> { a, b -> lessThan(a, b) })
+        putValue(key, child, { a, b -> lessThan(a, b) })
         return child
     }
 
@@ -144,7 +144,7 @@ class RealTableImpl private constructor(
         }
         child = RealTableImpl(key, owner, this)
         child.joinType = joinType
-        putValue(key, child, BiPredicate<RealTable, RealTable> { a, b -> lessThan(a, b) })
+        putValue(key, child, { a, b -> lessThan(a, b) })
         return child
     }
 
@@ -158,7 +158,7 @@ class RealTableImpl private constructor(
             return child
         }
         child = RealTableImpl(key, owner, this)
-        putValue(key, child, BiPredicate<RealTable, RealTable> { a, b -> lessThan(a, b) })
+        putValue(key, child, { a, b -> lessThan(a, b) })
         return child
     }
 
