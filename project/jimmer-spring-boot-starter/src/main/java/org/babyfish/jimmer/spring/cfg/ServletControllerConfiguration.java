@@ -5,14 +5,15 @@ import org.babyfish.jimmer.spring.client.JavaFeignController;
 import org.babyfish.jimmer.spring.client.OpenApiController;
 import org.babyfish.jimmer.spring.client.OpenApiUiController;
 import org.babyfish.jimmer.spring.client.TypeScriptController;
+import org.babyfish.jimmer.spring.KotlinSqlClientSupport;
 import org.babyfish.jimmer.spring.cloud.MicroServiceExporterController;
 import org.babyfish.jimmer.sql.JSqlClient;
-import org.babyfish.jimmer.sql.kt.KSqlClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -69,9 +70,16 @@ public class ServletControllerConfiguration {
     @Bean
     public MicroServiceExporterController microServiceExporterController(
             @Autowired(required = false) JSqlClient jSqlClient,
-            @Autowired(required = false) KSqlClient kSqlClient
+            ApplicationContext ctx
     ) {
-        JSqlClient sqlClient = jSqlClient != null ? jSqlClient : kSqlClient.getJavaClient();
+        JSqlClient sqlClient = jSqlClient != null ?
+                jSqlClient :
+                (KotlinSqlClientSupport.isAvailable() ?
+                        KotlinSqlClientSupport.getKotlinJavaClient(ctx) :
+                        null);
+        if (sqlClient == null) {
+            throw new IllegalStateException("No JSqlClient or KSqlClient bean has been found in spring context");
+        }
         return new MicroServiceExporterController(sqlClient);
     }
 }

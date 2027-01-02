@@ -62,12 +62,12 @@ abstract class AbstractExecutorProxy protected constructor(
 
         override fun ctx(): ExecutorContext? = raw.ctx()
 
-        override fun add(variables: List<@JvmSuppressWildcards Any?>) {
+        override fun add(variables: List<@JvmSuppressWildcards Any>) {
             raw.add(variables)
         }
 
         override fun execute(
-            exceptionTranslator: BiFunction<SQLException, ExceptionTranslator.Args, Exception?>?
+            exceptionTranslator: BiFunction<SQLException, ExceptionTranslator.Args, Exception>?
         ): IntArray = raw.execute(exceptionTranslator)
 
         override fun generatedIds(): Array<Any?> = raw.generatedIds()

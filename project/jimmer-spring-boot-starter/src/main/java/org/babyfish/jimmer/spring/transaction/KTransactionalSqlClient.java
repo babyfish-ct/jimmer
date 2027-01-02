@@ -14,7 +14,7 @@ class KTransactionalSqlClient extends AbstractKSqlClientDelegate implements KSql
     @NotNull
     @Override
     protected KSqlClientImplementor sqlClient() {
-        KSqlClientImplementor sqlClient = JimmerTransactionManager.kotlinSqlClient();
+        KSqlClientImplementor sqlClient = (KSqlClientImplementor) JimmerTransactionManager.kotlinSqlClient();
         return sqlClient != null ? sqlClient : noTxSqlClient;
     }
 

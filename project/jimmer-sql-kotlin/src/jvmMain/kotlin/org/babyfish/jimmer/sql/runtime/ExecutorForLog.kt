@@ -194,13 +194,13 @@ open class ExecutorForLog protected constructor(
 
         override fun ctx(): ExecutorContext? = raw.ctx()
 
-        override fun add(variables: List<@JvmSuppressWildcards Any?>) {
+        override fun add(variables: List<@JvmSuppressWildcards Any>) {
             raw.add(variables)
             variableMatrix.add(variables)
         }
 
         override fun execute(
-            exceptionTranslator: BiFunction<SQLException, ExceptionTranslator.Args, Exception?>?
+            exceptionTranslator: BiFunction<SQLException, ExceptionTranslator.Args, Exception>?
         ): IntArray {
             if (!ExecutorForLog.isEnabled(logger, level)) {
                 return raw.execute(exceptionTranslator)
@@ -231,7 +231,7 @@ open class ExecutorForLog protected constructor(
         }
 
         private fun simpleLog(
-            exceptionTranslator: BiFunction<SQLException, ExceptionTranslator.Args, Exception?>?
+            exceptionTranslator: BiFunction<SQLException, ExceptionTranslator.Args, Exception>?
         ): IntArray {
             val ectx = raw.ctx()
             val builder = StringBuilder()
@@ -275,7 +275,7 @@ open class ExecutorForLog protected constructor(
         }
 
         private fun prettyLog(
-            exceptionTranslator: BiFunction<SQLException, ExceptionTranslator.Args, Exception?>?
+            exceptionTranslator: BiFunction<SQLException, ExceptionTranslator.Args, Exception>?
         ): IntArray {
             var rowCounts: IntArray? = null
             var throwable: Throwable? = null
@@ -340,11 +340,11 @@ open class ExecutorForLog protected constructor(
         private const val RESPONSE = "<==="
 
         @JvmStatic
-        fun wrap(raw: Executor, logger: Logger?): Executor =
+        fun wrap(raw: Executor?, logger: Logger?): Executor =
             wrap(raw, logger, Level.INFO)
 
         @JvmStatic
-        fun wrap(raw: Executor, logger: Logger?, level: Level?): Executor =
+        fun wrap(raw: Executor?, logger: Logger?, level: Level?): Executor =
             applier(
                 ExecutorForLog::class.java,
                 Predicate<ExecutorForLog> { p -> p.getLogger() === logger },

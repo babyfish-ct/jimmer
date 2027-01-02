@@ -164,10 +164,10 @@ actual interface Executor {
 
         override fun ctx(): ExecutorContext?
 
-        fun add(variables: List<@JvmSuppressWildcards Any?>)
+        fun add(variables: List<@JvmSuppressWildcards Any>)
 
         fun execute(
-            exceptionTranslator: BiFunction<SQLException, ExceptionTranslator.Args, Exception?>?
+            exceptionTranslator: BiFunction<SQLException, ExceptionTranslator.Args, Exception>?
         ): IntArray
 
         fun generatedIds(): Array<Any?>
@@ -189,13 +189,13 @@ actual interface Executor {
         fun log(level: Level): Executor = ExecutorForLog.wrap(DefaultExecutor.INSTANCE, null, level)
 
         @JvmStatic
-        fun log(executor: Executor): Executor = ExecutorForLog.wrap(executor, null, Level.INFO)
+        fun log(executor: Executor?): Executor = ExecutorForLog.wrap(executor, null, Level.INFO)
 
         /**
          * Log the SQL execution result with the specified level
          */
         @JvmStatic
-        fun log(executor: Executor, level: Level): Executor = ExecutorForLog.wrap(executor, null, level)
+        fun log(executor: Executor?, level: Level): Executor = ExecutorForLog.wrap(executor, null, level)
 
         @JvmStatic
         fun log(logger: Logger?): Executor = ExecutorForLog.wrap(DefaultExecutor.INSTANCE, logger, Level.INFO)
@@ -208,14 +208,14 @@ actual interface Executor {
             ExecutorForLog.wrap(DefaultExecutor.INSTANCE, logger, level)
 
         @JvmStatic
-        fun log(executor: Executor, logger: Logger?): Executor =
+        fun log(executor: Executor?, logger: Logger?): Executor =
             ExecutorForLog.wrap(executor, logger, Level.INFO)
 
         /**
          * Log the SQL execution result with the specified level
          */
         @JvmStatic
-        fun log(executor: Executor, logger: Logger?, level: Level): Executor =
+        fun log(executor: Executor?, logger: Logger?, level: Level): Executor =
             ExecutorForLog.wrap(executor, logger, level)
 
         @JvmStatic

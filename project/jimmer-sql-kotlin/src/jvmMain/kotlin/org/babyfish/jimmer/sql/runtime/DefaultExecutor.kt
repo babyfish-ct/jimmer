@@ -96,7 +96,7 @@ open class DefaultExecutor internal constructor() : Executor {
 
         override fun ctx(): ExecutorContext? = executorContext
 
-        override fun add(variables: List<@JvmSuppressWildcards Any?>) {
+        override fun add(variables: List<@JvmSuppressWildcards Any>) {
             try {
                 setParameters(statement, variables, sqlClient)
                 statement.addBatch()
@@ -113,7 +113,7 @@ open class DefaultExecutor internal constructor() : Executor {
         }
 
         override fun execute(
-            exceptionTranslator: BiFunction<SQLException, ExceptionTranslator.Args, Exception?>?
+            exceptionTranslator: BiFunction<SQLException, ExceptionTranslator.Args, Exception>?
         ): IntArray {
             try {
                 return statement.executeBatch()

@@ -3,6 +3,6 @@ plugins {
 }
 
 dependencies {
-    api(projects.jimmerCoreKotlin)
+    compileOnly(projects.jimmerCore)
     api(libs.fastjson2)
 }

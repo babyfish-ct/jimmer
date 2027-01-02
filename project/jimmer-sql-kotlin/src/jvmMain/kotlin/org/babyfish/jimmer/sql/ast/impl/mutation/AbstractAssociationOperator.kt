@@ -132,9 +132,14 @@ abstract class AbstractAssociationOperator(
         try {
             val mapper: BatchSqlBuilder.VariableMapper = sqlTuple._2
             for (row in rows) {
-                batchContext.add(mapper.variables(row))
+                batchContext.add(mapper.variables(row) as List<Any>)
             }
-            return batchContext.execute(exceptionTranslator)
+            val translator = exceptionTranslator?.let {
+                BiFunction<SQLException, ExceptionTranslator.Args, Exception> { ex, args ->
+                    it.apply(ex, args) ?: ex
+                }
+            }
+            return batchContext.execute(translator)
         } finally {
             batchContext.close()
         }

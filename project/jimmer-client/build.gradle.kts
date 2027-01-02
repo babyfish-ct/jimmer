@@ -4,7 +4,7 @@ plugins {
 }
 
 dependencies {
-    implementation(projects.jimmerSqlKotlin)
+    compileOnly(projects.jimmerSql)
     compileOnly(libs.spring.boot)
     annotationProcessor(libs.spring.boot.configurationProcessor)
 

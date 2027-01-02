@@ -1,5 +1,7 @@
 package org.babyfish.jimmer.sql.event
 
+import kotlin.jvm.JvmName
+
 import org.babyfish.jimmer.Draft
 import org.babyfish.jimmer.lang.Ref
 import org.babyfish.jimmer.meta.*
@@ -142,8 +144,11 @@ open class EntityEvent<E> : DatabaseEvent {
     override val reason: Any?
         get() = this._reason
 
-    open val immutableType: ImmutableType
+    @get:JvmName("immutableType")
+    val immutableType: ImmutableType
         get() = _immutableType
+
+    fun getImmutableType(): ImmutableType = _immutableType
 
     open val affectedTypes: Set<ImmutableType>
         get() = _affectedTypes

@@ -21,12 +21,6 @@ import org.babyfish.jimmer.sql.dialect.Dialect;
 import org.babyfish.jimmer.sql.event.TriggerType;
 import org.babyfish.jimmer.sql.event.Triggers;
 import org.babyfish.jimmer.sql.filter.Filter;
-import org.babyfish.jimmer.sql.kt.cfg.KCustomizer;
-import org.babyfish.jimmer.sql.kt.cfg.KCustomizerKt;
-import org.babyfish.jimmer.sql.kt.cfg.KInitializer;
-import org.babyfish.jimmer.sql.kt.cfg.KInitializerKt;
-import org.babyfish.jimmer.sql.kt.filter.KFilter;
-import org.babyfish.jimmer.sql.kt.filter.impl.JavaFiltersKt;
 import org.babyfish.jimmer.sql.meta.DatabaseNamingStrategy;
 import org.babyfish.jimmer.sql.meta.DatabaseSchemaStrategy;
 import org.babyfish.jimmer.sql.meta.DefaultDatabaseSchemaStrategy;
@@ -265,66 +259,22 @@ class JSpringSqlClient extends JLazyInitializationSqlClient {
         Collection<Filter<?>> javaFilters = getObjects(Filter.class);
         Collection<Customizer> javaCustomizers = getObjects(Customizer.class);
         Collection<Initializer> javaInitializers = getObjects(Initializer.class);
-        Collection<KFilter<?>> kotlinFilters = getObjects(KFilter.class);
-        Collection<KCustomizer> kotlinCustomizers = getObjects(KCustomizer.class);
-        Collection<KInitializer> kotlinInitializers = getObjects(KInitializer.class);
 
-        if (isKotlin) {
-            if (!javaFilters.isEmpty()) {
-                LOGGER.warn(
-                        "Jimmer is working in kotlin mode, but some java filters " +
-                        "has been found in spring context, they will be ignored"
-                );
-            }
-            if (!javaCustomizers.isEmpty()) {
-                LOGGER.warn(
-                        "Jimmer is working in kotlin mode, but some java customizers " +
-                        "has been found in spring context, they will be ignored"
-                );
-            }
-            if (!javaInitializers.isEmpty()) {
-                LOGGER.warn(
-                        "Jimmer is working in kotlin mode, but some java initializers " +
-                        "has been found in spring context, they will be ignored"
-                );
-            }
-            builder.addFilters(
-                    kotlinFilters
-                            .stream()
-                            .map(JavaFiltersKt::toJavaFilter)
-                            .collect(Collectors.toList())
+        if (KotlinSqlClientSupport.isAvailable()) {
+            KotlinSqlClientSupport.initializeByLanguage(
+                    ctx,
+                    builder,
+                    isKotlin,
+                    javaFilters,
+                    javaCustomizers,
+                    javaInitializers
             );
-            builder.addCustomizers(
-                    kotlinCustomizers
-                            .stream()
-                            .map(KCustomizerKt::toJavaCustomizer)
-                            .collect(Collectors.toList())
-            );
-            builder.addInitializers(
-                    kotlinInitializers
-                            .stream()
-                            .map(KInitializerKt::toJavaInitializer)
-                            .collect(Collectors.toList())
+        } else if (isKotlin) {
+            throw new IllegalStateException(
+                    "Kotlin SQL classes are not available in classpath, " +
+                            "cannot create Kotlin SqlClient"
             );
         } else {
-            if (!kotlinFilters.isEmpty()) {
-                LOGGER.warn(
-                        "Jimmer is working in java mode, but some kotlin filters " +
-                        "has been found in spring context, they will be ignored"
-                );
-            }
-            if (!kotlinCustomizers.isEmpty()) {
-                LOGGER.warn(
-                        "Jimmer is working in java mode, but some kotlin customizers " +
-                        "has been found in spring context, they will be ignored"
-                );
-            }
-            if (!kotlinInitializers.isEmpty()) {
-                LOGGER.warn(
-                        "Jimmer is working in kotlin mode, but some kotlin initializers " +
-                        "has been found in spring context, they will be ignored"
-                );
-            }
             builder.addFilters(javaFilters);
             builder.addCustomizers(javaCustomizers);
             builder.addInitializers(javaInitializers);

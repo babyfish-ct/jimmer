@@ -2634,7 +2634,7 @@ class Operator internal constructor(
         try {
             val mapper = tuple._2
             for (draft in entities) {
-                batchContext.add(mapper.variables(draft))
+                batchContext.add(mapper.variables(draft) as List<Any>)
             }
             val rowCounts = batchContext.execute { ex, args ->
                 val ctx = args as Executor.BatchContext
@@ -2648,7 +2648,7 @@ class Operator internal constructor(
                         ex.updateCounts
                     )
                 }
-                translateException(ex, ctx, shape, entities, updatable)
+                translateException(ex, ctx, shape, entities, updatable) ?: ex
             }
             if (sqlClient.dialect.isBatchDumb()) {
                 modifyEntities(null, shape, entities, updatable, ignoreUpdate, rowCounts)
@@ -2785,9 +2785,9 @@ class Operator internal constructor(
         )
         try {
             for (id in ids) {
-                batchContext.add(mapper.variables(id))
+                batchContext.add(mapper.variables(id) as List<Any>)
             }
-            return rowCount(batchContext.execute { ex, args -> convertFinalException(ex, args) })
+            return rowCount(batchContext.execute { ex, args -> convertFinalException(ex, args) ?: ex })
         } finally {
             batchContext.close()
         }

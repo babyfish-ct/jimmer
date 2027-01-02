@@ -5,6 +5,7 @@ import org.babyfish.jimmer.View;
 import org.babyfish.jimmer.meta.ImmutableProp;
 import org.babyfish.jimmer.meta.ImmutableType;
 import org.babyfish.jimmer.meta.TargetLevel;
+import org.babyfish.jimmer.spring.KotlinSqlClientSupport;
 import org.babyfish.jimmer.spring.repository.SpringOrders;
 import org.babyfish.jimmer.spring.repository.parser.*;
 import org.babyfish.jimmer.spring.repository.parser.Predicate;
@@ -18,8 +19,6 @@ import org.babyfish.jimmer.sql.ast.query.OrderMode;
 import org.babyfish.jimmer.sql.ast.query.specification.JSpecification;
 import org.babyfish.jimmer.sql.ast.table.Table;
 import org.babyfish.jimmer.sql.fetcher.Fetcher;
-import org.babyfish.jimmer.sql.kt.ast.query.specification.KSpecification;
-import org.babyfish.jimmer.sql.kt.ast.query.specification.KSpecificationKt;
 import org.babyfish.jimmer.sql.runtime.ExecutionPurpose;
 import org.babyfish.jimmer.sql.runtime.JSqlClientImplementor;
 import org.springframework.data.domain.Page;
@@ -57,13 +56,22 @@ public class QueryExecutors {
                     .createQuery(sqlClient, type, ExecutionPurpose.QUERY, FilterLevel.DEFAULT, (q, table) -> {
                         q.where(astPredicate(table, queryData.getPredicate(), args, queryMethod));
                         if (specification != null) {
-                            if (specification instanceof KSpecification<?>) {
-                                JSpecification<?, Table<?>> spec =
-                                        (JSpecification<?, Table<?>>)(JSpecification<?, ?>)
-                                                KSpecificationKt.toJavaSpecification(((KSpecification<Object>)specification));
-                                q.where(spec);
-                            } else {
+                            if (specification instanceof JSpecification<?, ?>) {
                                 q.where((JSpecification<?, Table<?>>) specification);
+                            } else if (KotlinSqlClientSupport.isAvailable()) {
+                                JSpecification<?, ?> spec = KotlinSqlClientSupport.toJavaSpecification(specification);
+                                if (spec == null) {
+                                    throw new IllegalArgumentException(
+                                            "Unsupported specification type: " +
+                                                    specification.getClass().getName()
+                                    );
+                                }
+                                q.where((JSpecification<?, Table<?>>) spec);
+                            } else {
+                                throw new IllegalArgumentException(
+                                        "Unsupported specification type: " +
+                                                specification.getClass().getName()
+                                );
                             }
                         }
                         for (Query.Order order : queryData.getOrders()) {

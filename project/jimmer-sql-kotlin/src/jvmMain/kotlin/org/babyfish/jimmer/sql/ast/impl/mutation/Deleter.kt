@@ -373,12 +373,12 @@ open class Deleter(
         var rowCounts: IntArray? = null
         try {
             for (id in ids) {
-                batchContext.add(tuple._2.variables(id))
+                batchContext.add(tuple._2.variables(id) as List<Any>)
             }
             rowCounts = batchContext.execute { ex, args ->
                 val exceptionTranslator = ctx.options.exceptionTranslator
                 if (exceptionTranslator != null) {
-                    (exceptionTranslator as ExceptionTranslator<Exception>).translate(ex, args)
+                    (exceptionTranslator as ExceptionTranslator<Exception>).translate(ex, args) ?: ex
                 } else {
                     ex
                 }

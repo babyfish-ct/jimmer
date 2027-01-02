@@ -7,7 +7,7 @@ import java.util.Objects
 import java.util.UUID
 
 /** A JSON value. A missing child returns null, while an explicit JSON null is a node. */
-actual interface Node {
+actual interface Node : NodeBase {
 
     enum class Kind { NULL, BOOLEAN, NUMBER, STRING, ARRAY, OBJECT }
 
@@ -15,9 +15,6 @@ actual interface Node {
 
     fun size(): Int
 
-    fun get(index: Int): Node?
-
-    fun get(fieldName: String): Node?
 
     fun fieldsIterator(): Iterator<Map.Entry<String, Node>>
 

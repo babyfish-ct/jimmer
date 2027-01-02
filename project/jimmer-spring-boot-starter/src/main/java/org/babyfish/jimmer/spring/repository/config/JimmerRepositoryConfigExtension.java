@@ -1,7 +1,6 @@
 package org.babyfish.jimmer.spring.repository.config;
 
 import org.babyfish.jimmer.spring.repository.JRepository;
-import org.babyfish.jimmer.spring.repository.KRepository;
 import org.babyfish.jimmer.spring.repository.support.JimmerRepositoryFactoryBean;
 import org.babyfish.jimmer.sql.Entity;
 import org.jetbrains.annotations.NotNull;
@@ -11,9 +10,10 @@ import org.springframework.data.repository.config.RepositoryConfigurationSource;
 import org.springframework.util.StringUtils;
 
 import java.lang.annotation.Annotation;
-import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 
 public class JimmerRepositoryConfigExtension extends RepositoryConfigurationExtensionSupport {
@@ -52,6 +52,18 @@ public class JimmerRepositoryConfigExtension extends RepositoryConfigurationExte
 
     @Override
     protected Collection<Class<?>> getIdentifyingTypes() {
-        return Arrays.asList(JRepository.class, KRepository.class);
+        List<Class<?>> types = new ArrayList<>();
+        types.add(JRepository.class);
+        try {
+            types.add(
+                    Class.forName(
+                            "org.babyfish.jimmer.spring.repository.KRepository",
+                            false,
+                            JimmerRepositoryConfigExtension.class.getClassLoader()
+                    )
+            );
+        } catch (ClassNotFoundException ignored) {
+        }
+        return types;
     }
 }

@@ -201,7 +201,7 @@ abstract class AbstractTest {
         private val execution: Execution
     ) : BatchContext by raw {
 
-        override fun add(variables: List<Any?>) {
+        override fun add(variables: List<Any>) {
             execution.variablesList += variables
             raw.add(variables)
         }

@@ -12,13 +12,14 @@ import org.babyfish.jimmer.meta.PropId;
 import org.babyfish.jimmer.meta.TargetLevel;
 import org.babyfish.jimmer.meta.impl.TypedPropImpl;
 import org.babyfish.jimmer.runtime.ImmutableSpi;
+import org.babyfish.jimmer.spring.KotlinSqlClientSupport;
 import org.babyfish.jimmer.sql.JSqlClient;
-import org.babyfish.jimmer.sql.kt.KSqlClient;
 import org.babyfish.jimmer.sql.runtime.JSqlClientImplementor;
 import org.dataloader.DataLoader;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.graphql.execution.BatchLoaderRegistry;
 import org.springframework.graphql.execution.GraphQlSource;
@@ -36,9 +37,9 @@ public class JimmerSpringGraphQLAutoConfiguration {
     public JimmerSpringGraphQLAutoConfiguration(
             BatchLoaderRegistry registry,
             @Autowired(required = false) JSqlClient jSqlClient,
-            @Autowired(required = false) KSqlClient kSqlClient
+            ApplicationContext ctx
     ) {
-        JSqlClientImplementor sqlClient = sqlClient(jSqlClient, kSqlClient);
+        JSqlClientImplementor sqlClient = sqlClient(jSqlClient, ctx);
         for (ImmutableType type : sqlClient.getEntityManager().getAllTypes(sqlClient.getMicroServiceName())) {
             if (type.isEntity()) {
                 for (ImmutableProp prop : type.getProps().values()) {
@@ -85,9 +86,9 @@ public class JimmerSpringGraphQLAutoConfiguration {
     @Bean
     public RuntimeWiringConfigurer jimmerRuntimeWiringConfigurer(
             @Autowired(required = false) JSqlClient jSqlClient,
-            @Autowired(required = false) KSqlClient kSqlClient
+            ApplicationContext ctx
     ) {
-        JSqlClientImplementor sqlClient = sqlClient(jSqlClient, kSqlClient);
+        JSqlClientImplementor sqlClient = sqlClient(jSqlClient, ctx);
         return wiringBuilder -> {
             registerJimmerDataFetchers(wiringBuilder, sqlClient);
         };
@@ -115,13 +116,15 @@ public class JimmerSpringGraphQLAutoConfiguration {
 
     private static JSqlClientImplementor sqlClient(
             JSqlClient jSqlClient,
-            KSqlClient kSqlClient
+            ApplicationContext ctx
     ) {
-        return (JSqlClientImplementor) (
-                jSqlClient != null ?
-                        jSqlClient :
-                        kSqlClient.getJavaClient()
-        );
+        if (jSqlClient != null) {
+            return (JSqlClientImplementor) jSqlClient;
+        }
+        if (KotlinSqlClientSupport.isAvailable()) {
+            return KotlinSqlClientSupport.getKotlinJavaClient(ctx);
+        }
+        throw new IllegalStateException("No JSqlClient or KSqlClient bean has been found in spring context");
     }
 
     private static class JimmerSimpleFetcher implements DataFetcher<Object> {
