@@ -36,6 +36,12 @@ kotlin {
         named("nativeTest") {
             dependencies {
                 implementation(libs.kotlin.test)
+                implementation("cn.enaium.k8c:k8c-api:0.1.0")
+                implementation("cn.enaium.k8c:k8c-core:0.1.0")
+                implementation("cn.enaium.k8c:k8c-driver-sqlite:0.1.0")
+                implementation("cn.enaium.k8c:k8c-driver-postgresql:0.1.0")
+                implementation("cn.enaium.k8c:k8c-driver-mysql:0.1.0")
+                implementation("cn.enaium.k8c:k8c-driver-mariadb:0.1.0")
             }
             kotlin.setSrcDirs(emptyList<String>())
         }
