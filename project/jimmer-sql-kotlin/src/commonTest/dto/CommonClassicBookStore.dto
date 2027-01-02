@@ -1,0 +1,54 @@
+export org.babyfish.jimmer.sql.kt.common.model.classic.BookStore
+    -> package org.babyfish.jimmer.sql.kt.common.model.classic.dto
+
+fragment ReusableBookStoreProps {
+    id
+    name
+}
+
+ReusableBookStoreView {
+    #include(ReusableBookStoreProps)
+}
+
+input ReusableBookStoreInput {
+    #include(ReusableBookStoreProps)
+    label: String = "store"
+}
+
+fragment ReusableBookStoreSpecificationProps {
+    ge(name)
+    le(name)
+}
+
+specification ReusableBookStoreSpecification for BookStore {
+    #include(ReusableBookStoreSpecificationProps)
+}
+
+BookStoreView {
+    id
+    name
+    version
+    website
+    books {
+        id
+        name
+    }
+}
+
+BookStoreWithFilterView {
+    id
+    name
+    books {
+        name
+    }
+}
+
+dynamic input DynamicBookStoreInput {
+    #allScalars?
+}
+
+specification BookStoreSpecification {
+    eq(name)
+    notNull(website) as isWebsiteNotNull
+    null(website) as isWebsiteNull
+}

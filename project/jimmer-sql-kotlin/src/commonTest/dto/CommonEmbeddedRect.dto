@@ -1,0 +1,47 @@
+export org.babyfish.jimmer.sql.kt.common.model.embedded.Rect
+    -> package org.babyfish.jimmer.sql.kt.common.model.embedded.dto
+
+RectView {
+    leftTop {
+        #allScalars
+    }
+    rightBottom {
+        #allScalars
+    }
+}
+
+dynamic input DynamicRectInput {
+    leftTop {
+        #allScalars?
+    }
+    rightBottom {
+        #allScalars?
+    }
+}
+
+RectFlatView {
+    flat(leftTop) {
+        as(^ -> lt) {
+            #allScalars
+        }
+    }
+    flat(rightBottom) {
+        as(^ -> rb) {
+            #allScalars
+        }
+    }
+}
+
+RectFoldView {
+    fold(leftTopPoint) {
+        flat(leftTop) {
+            #allScalars
+        }
+    }
+    fold(rightBottomPoint) {
+        flat(rightBottom) {
+            #allScalars
+        }
+    }
+}
+

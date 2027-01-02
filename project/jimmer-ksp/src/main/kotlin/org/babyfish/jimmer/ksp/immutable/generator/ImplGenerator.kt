@@ -20,9 +20,13 @@ class ImplGenerator(
                 .classBuilder(IMPL)
                 .addModifiers(KModifier.PRIVATE)
                 .addAnnotation(generatedAnnotation(type))
-                .addSuperinterface(type.draftClassName(PRODUCER, IMPLEMENTOR))
-                .addSuperinterface(CLONEABLE_CLASS_NAME)
-                .addSuperinterface(SERIALIZABLE_CLASS_NAME)
+                .addSuperinterface(type.draftClassName(producerName(ctx), IMPLEMENTOR))
+                .apply {
+                    if (ctx.isJvmTarget) {
+                        addSuperinterface(CLONEABLE_CLASS_NAME)
+                        addSuperinterface(SERIALIZABLE_CLASS_NAME)
+                    }
+                }
                 .apply {
                     addProperty(
                         PropertySpec
@@ -166,7 +170,7 @@ class ImplGenerator(
                                                 addStatement(
                                                     "return %T(%T.type, %L)",
                                                     ID_VIEW_CLASS_NAME,
-                                                    idViewBaseProp.targetType!!.draftClassName("$"),
+                                                    idViewBaseProp.targetType!!.draftClassName(producerName(ctx)),
                                                     idViewBaseProp.name
                                                 )
                                             } else {
@@ -220,16 +224,20 @@ class ImplGenerator(
     }
 
     private fun TypeSpec.Builder.addCloneFun() {
+        if (!ctx.isJvmTarget) {
+            addNativeCloneFun()
+            return
+        }
         addFunction(
             FunSpec
                 .builder("clone")
                 .addModifiers(KModifier.PUBLIC, KModifier.OVERRIDE)
-                .returns(type.draftClassName(PRODUCER, IMPL))
+                .returns(type.draftClassName(producerName(ctx), IMPL))
                 .addCode(
                     CodeBlock
                         .builder()
                         .apply {
-                            addStatement("val copy = super.clone() as %T", type.draftClassName(PRODUCER, IMPL))
+                            addStatement("val copy = super.clone() as %T", type.draftClassName(producerName(ctx), IMPL))
                             addStatement("val originalVisibility = this.__visibility")
                             beginControlFlow("if (originalVisibility != null)")
                             addStatement("val newVisibility = %T.of(%L)", VISIBILITY_CLASS_NAME, type.properties.size)
@@ -240,6 +248,43 @@ class ImplGenerator(
                             nextControlFlow("else")
                             addStatement("copy.__visibility = null")
                             endControlFlow()
+                            addStatement("return copy")
+                        }
+                        .build()
+                )
+                .build()
+        )
+    }
+
+    private fun TypeSpec.Builder.addNativeCloneFun() {
+        addFunction(
+            FunSpec
+                .builder("clone")
+                .addModifiers(KModifier.PUBLIC)
+                .returns(type.draftClassName(producerName(ctx), IMPL))
+                .addCode(
+                    CodeBlock
+                        .builder()
+                        .apply {
+                            addStatement("val copy = %T()", type.draftClassName(producerName(ctx), IMPL))
+                            addStatement("val originalVisibility = this.__visibility")
+                            beginControlFlow("if (originalVisibility != null)")
+                            addStatement("val newVisibility = %T.of(%L)", VISIBILITY_CLASS_NAME, type.properties.size)
+                            beginControlFlow("for (propId in 0 until %L)", type.properties.size)
+                            addStatement("newVisibility.show(propId, originalVisibility.visible(propId))")
+                            endControlFlow()
+                            addStatement("copy.__visibility = newVisibility")
+                            nextControlFlow("else")
+                            addStatement("copy.__visibility = null")
+                            endControlFlow()
+                            for (prop in type.properties.values) {
+                                prop.valueFieldName?.let {
+                                    addStatement("copy.%L = this.%L", it, it)
+                                }
+                                prop.loadedFieldName?.let {
+                                    addStatement("copy.%L = this.%L", it, it)
+                                }
+                            }
                             addStatement("return copy")
                         }
                         .build()
@@ -286,7 +331,7 @@ class ImplGenerator(
                                                 "(it as %T).__isLoaded(%T.byIndex(%T.%L))",
                                                 IMMUTABLE_SPI_CLASS_NAME,
                                                 PROP_ID_CLASS_NAME,
-                                                idViewBaseProp.targetType!!.draftClassName("$"),
+                                                idViewBaseProp.targetType!!.draftClassName(producerName(ctx)),
                                                 idViewBaseProp.targetType!!.idProp!!.slotName
                                             )
                                             endControlFlow()
@@ -299,7 +344,7 @@ class ImplGenerator(
                                                 IMMUTABLE_SPI_CLASS_NAME.copy(nullable = idViewBaseProp.isNullable),
                                                 if (idViewBaseProp.isNullable) "?." else ".",
                                                 PROP_ID_CLASS_NAME,
-                                                idViewBaseProp.targetType!!.draftClassName("$"),
+                                                idViewBaseProp.targetType!!.draftClassName(producerName(ctx)),
                                                 idViewBaseProp.targetType!!.idProp!!.slotName
                                             )
                                         }
@@ -341,7 +386,7 @@ class ImplGenerator(
                                                     add(
                                                         ", %T.byIndex(%T.%L)",
                                                         PROP_ID_CLASS_NAME,
-                                                        depProp.declaringType.draftClassName("$"),
+                                                        depProp.declaringType.draftClassName(producerName(ctx)),
                                                         depProp.slotName
                                                     )
                                                 }
@@ -426,7 +471,11 @@ class ImplGenerator(
                                 )
                                 add("hash = 31 * hash + ")
                                 if (shallow && prop.isAssociation(false)) {
-                                    add("%T.identityHashCode(%L)", SYSTEM_CLASS_NAME, prop.valueFieldName)
+                                    if (ctx.isNativeTarget) {
+                                        add("(%L?.hashCode() ?: 0)", prop.valueFieldName)
+                                    } else {
+                                        add("%T.identityHashCode(%L)", SYSTEM_CLASS_NAME, prop.valueFieldName)
+                                    }
                                 } else {
                                     if (prop.isNullable) {
                                         add("(%L?.hashCode() ?: 0)", prop.valueFieldName)
@@ -475,7 +524,7 @@ class ImplGenerator(
                     CodeBlock
                         .builder()
                         .apply {
-                            addStatement("val __other = other as? %T", type.draftClassName(PRODUCER, IMPLEMENTOR))
+                            addStatement("val __other = other as? %T", type.draftClassName(producerName(ctx), IMPLEMENTOR))
                             beginControlFlow("if (__other === null)")
                             addStatement("return false")
                             endControlFlow()

@@ -1,0 +1,21 @@
+export org.babyfish.jimmer.sql.kt.common.model.tree.TreeNode
+    -> package org.babyfish.jimmer.sql.kt.common.model.tree.dto
+
+TreeNodeView {
+    id
+    name
+    parent {
+        id
+        name
+    }
+    childNodes {
+        id
+        name
+    }
+}
+
+input TreeNodeInput {
+    id
+    name
+    id(parent) as parentId
+}

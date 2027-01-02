@@ -5,7 +5,7 @@ plugins {
 
 dependencies {
     implementation(libs.kotlin.stdlib)
-    implementation(projects.jimmerCore)
+    implementation(projects.jimmerCoreKotlin)
     implementation(projects.jimmerDtoCompiler)
     runtimeOnly(projects.jimmerJsonJackson2)
     implementation(libs.ksp.symbolProcessing.api)

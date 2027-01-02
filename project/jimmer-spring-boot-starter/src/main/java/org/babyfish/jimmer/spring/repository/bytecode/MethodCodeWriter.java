@@ -1,9 +1,9 @@
 package org.babyfish.jimmer.spring.repository.bytecode;
 
 import kotlin.reflect.KClass;
-import org.babyfish.jimmer.impl.org.objectweb.asm.MethodVisitor;
-import org.babyfish.jimmer.impl.org.objectweb.asm.Opcodes;
-import org.babyfish.jimmer.impl.org.objectweb.asm.Type;
+import org.objectweb.asm.MethodVisitor;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 import org.babyfish.jimmer.meta.ImmutableType;
 import org.babyfish.jimmer.spring.repository.parser.*;
 

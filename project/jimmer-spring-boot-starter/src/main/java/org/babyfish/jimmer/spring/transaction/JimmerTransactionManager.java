@@ -1,10 +1,9 @@
 package org.babyfish.jimmer.spring.transaction;
 
+import org.babyfish.jimmer.spring.KotlinSqlClientSupport;
 import org.babyfish.jimmer.spring.cfg.support.DataSourceAwareConnectionManager;
 import org.babyfish.jimmer.sql.JSqlClient;
 import org.babyfish.jimmer.sql.kt.KSqlClient;
-import org.babyfish.jimmer.sql.kt.KSqlClientKt;
-import org.babyfish.jimmer.sql.kt.impl.KSqlClientImplementor;
 import org.babyfish.jimmer.sql.runtime.ConnectionManager;
 import org.babyfish.jimmer.sql.runtime.JSqlClientImplementor;
 import org.jetbrains.annotations.NotNull;
@@ -24,22 +23,24 @@ public class JimmerTransactionManager extends JdbcTransactionManager {
 
     private final JSqlClient sqlClient;
 
-    private final KSqlClientImplementor kotlinSqlClient;
+    private final Object kotlinSqlClient;
 
     public JimmerTransactionManager(JSqlClient sqlClient) {
-        this(sqlClient, null);
+        this(sqlClient, null, false);
     }
 
     public JimmerTransactionManager(KSqlClient sqlClient) {
-        this(sqlClient.getJavaClient(), sqlClient);
+        this(sqlClient.getJavaClient(), sqlClient, true);
     }
 
-    private JimmerTransactionManager(JSqlClient sqlClient, KSqlClient kotlinSqlClient) {
+    private JimmerTransactionManager(JSqlClient sqlClient, KSqlClient kotlinSqlClient, boolean kotlin) {
         super(dataSourceOf(sqlClient));
         this.sqlClient = sqlClient;
-        this.kotlinSqlClient = kotlinSqlClient instanceof KSqlClientImplementor ?
-                (KSqlClientImplementor) kotlinSqlClient :
-                (KSqlClientImplementor) KSqlClientKt.toKSqlClient(sqlClient);
+        if (kotlin || (kotlinSqlClient == null && KotlinSqlClientSupport.isAvailable())) {
+            this.kotlinSqlClient = KotlinTransactionManagerSupport.toKotlinSqlClient(sqlClient, kotlinSqlClient);
+        } else {
+            this.kotlinSqlClient = null;
+        }
     }
 
     @Deprecated
@@ -83,7 +84,7 @@ public class JimmerTransactionManager extends JdbcTransactionManager {
         return frame != null ? frame.transactionManager.sqlClient : null;
     }
 
-    static KSqlClientImplementor kotlinSqlClient() {
+    static Object kotlinSqlClient() {
         Frame frame = FRAME_THREAD_LOCAL.get();
         return frame != null ? frame.transactionManager.kotlinSqlClient : null;
     }

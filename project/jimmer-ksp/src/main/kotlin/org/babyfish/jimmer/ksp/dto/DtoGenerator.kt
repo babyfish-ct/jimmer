@@ -91,6 +91,14 @@ class DtoGenerator private constructor(
     val typeBuilder: TypeSpec.Builder
         get() = _typeBuilder ?: error("Type builder is not ready")
 
+    internal fun classLiteral(type: TypeName): CodeBlock =
+        if (ctx.isNativeTarget) CodeBlock.of("%T::class", type)
+        else CodeBlock.of("%T::class.java", type)
+
+    internal fun platformClassCode(type: TypeName): CodeBlock =
+        if (ctx.isNativeTarget) CodeBlock.of("platformClassOf(%T::class)", type)
+        else CodeBlock.of("%T::class.java", type)
+
     fun getDtoClassName(nestedSimpleName: String? = null): ClassName {
         if (innerClassName !== null) {
             val list: MutableList<String> = ArrayList()
@@ -155,6 +163,9 @@ class DtoGenerator private constructor(
                             addMembers()
                             addType(builder.build())
                             addExtensions()
+                            if (parent == null) {
+                                addNativeDtoEagerInitialization()
+                            }
                         } finally {
                             _typeBuilder = null
                         }
@@ -210,6 +221,7 @@ class DtoGenerator private constructor(
                         addImports()
                         addType(buildPolymorphicType())
                         addExtensions(includeBlockConverter = false)
+                        addNativeDtoEagerInitialization()
                     }.build()
                 val writer = OutputStreamWriter(it, Charsets.UTF_8)
                 fileSpec.writeTo(writer)
@@ -253,6 +265,51 @@ class DtoGenerator private constructor(
         for (pkg in packages) {
             addImport(pkg, "by")
         }
+        if (ctx.isNativeTarget) {
+            addImport("org.babyfish.jimmer.compat", "platformClassOf")
+        }
+    }
+
+    private fun FileSpec.Builder.addNativeDtoEagerInitialization() {
+        if (!ctx.isNativeTarget || dtoType.modifiers.contains(DtoModifier.SPECIFICATION)) {
+            return
+        }
+        addProperty(
+            PropertySpec
+                .builder(
+                    "__jimmerInitDto_${dtoType.name}",
+                    ANY
+                )
+                .addModifiers(KModifier.PRIVATE)
+                .addAnnotation(ClassName("kotlin.native", "EagerInitialization"))
+                .addAnnotation(
+                    AnnotationSpec
+                        .builder(Suppress::class)
+                        .addMember("%S", "DEPRECATION")
+                        .build()
+                )
+                .addAnnotation(
+                    AnnotationSpec
+                        .builder(ClassName("kotlin", "OptIn"))
+                        .addMember("%T::class", ClassName("kotlin", "ExperimentalStdlibApi"))
+                        .build()
+                )
+                .initializer(
+                    CodeBlock
+                        .builder()
+                        .add("run {\n")
+                        .indent()
+                        .addStatement(
+                            "%T",
+                            dtoType.baseType.draftClassName(producerName(ctx))
+                        )
+                        .addStatement("%T.METADATA", getDtoClassName())
+                        .unindent()
+                        .add("}")
+                        .build()
+                )
+                .build()
+        )
     }
 
     private fun collectImports(
@@ -291,7 +348,7 @@ class DtoGenerator private constructor(
         }
         for (anno in dtoType.annotations) {
             if (anno.qualifiedName != KOTLIN_DTO_TYPE_NAME) {
-                addAnnotation(annotationOf(anno, ctx.resolver))
+                addAnnotation(annotationOf(anno, ctx.resolver, native = ctx.isNativeTarget))
             }
         }
     }
@@ -427,7 +484,9 @@ class DtoGenerator private constructor(
     }
 
     private fun addMembers() {
-        addJsonBinding()
+        if (!ctx.isNativeTarget) {
+            addJsonBinding()
+        }
         val isSpecification = dtoType.modifiers.contains(DtoModifier.SPECIFICATION)
         if (polymorphicSuperInterfaceName != null) {
             typeBuilder.addSuperinterface(polymorphicSuperInterfaceName)
@@ -546,7 +605,9 @@ class DtoGenerator private constructor(
     }
 
     private fun addPolymorphicMembers() {
-        addJsonBinding()
+        if (!ctx.isNativeTarget) {
+            addJsonBinding()
+        }
         typeBuilder.addSuperinterface(
             (if (dtoType.modifiers.contains(DtoModifier.INPUT)) {
                 INPUT_CLASS_NAME
@@ -634,7 +695,11 @@ class DtoGenerator private constructor(
                         getDtoClassName()
                     )
                 )
-                .addAnnotation(JVM_STATIC_CLASS_NAME)
+                .apply {
+                    if (!ctx.isNativeTarget) {
+                        addAnnotation(JVM_STATIC_CLASS_NAME)
+                    }
+                }
                 .initializer(
                     CodeBlock
                         .builder()
@@ -647,9 +712,14 @@ class DtoGenerator private constructor(
                                 dtoType.baseType.className, getDtoClassName()
                             )
                             indent()
-                            add("%T::class.java,\n", getDtoClassName())
+                            add(classLiteral(getDtoClassName()))
+                            add(",\n")
                             metadataFetcherExpr()
-                            add(",\n::%T\n", getDtoClassName())
+                            if (ctx.isNativeTarget) {
+                                add(",\n{ %T(it) }\n", getDtoClassName())
+                            } else {
+                                add(",\n::%T\n", getDtoClassName())
+                            }
                             unindent()
                             add(")")
                             unindent()
@@ -673,7 +743,11 @@ class DtoGenerator private constructor(
                         getDtoClassName()
                     )
                 )
-                .addAnnotation(JVM_FIELD_CLASS_NAME)
+                .apply {
+                    if (!ctx.isNativeTarget) {
+                        addAnnotation(JVM_FIELD_CLASS_NAME)
+                    }
+                }
                 .initializer(
                     CodeBlock
                         .builder()
@@ -687,7 +761,8 @@ class DtoGenerator private constructor(
                                 getDtoClassName()
                             )
                             indent()
-                            add("%T::class.java,\n", getDtoClassName())
+                            add(classLiteral(getDtoClassName()))
+                            add(",\n")
                             metadataFetcherExpr(branchGenerators)
                             add(",\n")
                             polymorphicConverterExpr(polymorphism)
@@ -765,14 +840,18 @@ class DtoGenerator private constructor(
     ) {
         add("{ base ->\n")
         indent()
-        addStatement("val actualType = (base as %T).__type().javaClass", IMMUTABLE_SPI_CLASS_NAME)
+        if (ctx.isNativeTarget) {
+            addStatement("val actualType = (base as %T).__type().kotlinClass", IMMUTABLE_SPI_CLASS_NAME)
+        } else {
+            addStatement("val actualType = (base as %T).__type().javaClass", IMMUTABLE_SPI_CLASS_NAME)
+        }
         beginControlFlow("when (actualType)")
         for (branch in polymorphism.typeBranches) {
             val targetType =
                 branch.targetType ?: error("Internal bug: default branch cannot be rendered as type branch")
             addStatement(
-                "%T::class.java -> %T(base as %T)",
-                targetType.className,
+                "%L -> %T(base as %T)",
+                classLiteral(targetType.className),
                 getDtoClassName(branch.className),
                 targetType.className
             )
@@ -780,6 +859,15 @@ class DtoGenerator private constructor(
         val defaultBranch = polymorphism.defaultBranch
         if (defaultBranch !== null) {
             addStatement("else -> %T(base)", getDtoClassName(defaultBranch.className))
+        } else if (ctx.isNativeTarget) {
+            addStatement(
+                "else -> throw %T(%S + (actualType.qualifiedName ?: actualType.simpleName ?: actualType.toString()) + %S)",
+                IllegalArgumentException::class,
+                "Cannot convert entity object to polymorphic DTO \"" +
+                        getDtoClassName().canonicalName +
+                        "\" because there is no branch for actual entity type \"",
+                "\""
+            )
         } else {
             addStatement(
                 "else -> throw %T(%S + actualType.name + %S)",
@@ -1168,7 +1256,7 @@ class DtoGenerator private constructor(
 
                         addAnnotation(
                             standardSpec(
-                                annotationOf(anno, ctx.resolver, target)
+                                annotationOf(anno, ctx.resolver, target, ctx.isNativeTarget)
                             )
                         )
                     }
@@ -1236,7 +1324,7 @@ class DtoGenerator private constructor(
                         } ?: continue
                         addAnnotation(
                             standardSpec(
-                                annotationOf(anno, ctx.resolver, target)
+                                annotationOf(anno, ctx.resolver, target, ctx.isNativeTarget)
                             )
                         )
                     }
@@ -1505,10 +1593,10 @@ class DtoGenerator private constructor(
         for (concreteType in knownConcreteTypes(dtoType.baseType)) {
             val value = concreteType.discriminatorValue ?: continue
             beginControlFlow(
-                "if (this.%L == %T.get(%T::class.java).inheritanceInfo!!.discriminatorValue(%S))",
+                "if (this.%L == %T.get(%L).inheritanceInfo!!.discriminatorValue(%S))",
                 discriminatorProp.name,
                 IMMUTABLE_TYPE_CLASS_NAME,
-                polymorphicRootType.className,
+                classLiteral(polymorphicRootType.className),
                 value
             )
             beginControlFlow("return %M(%T::class).by", NEW, concreteType.className)
@@ -1623,14 +1711,14 @@ class DtoGenerator private constructor(
             .returns(IMMUTABLE_TYPE_CLASS_NAME)
             .apply {
                 val discriminatorProp = polymorphicInputDiscriminatorProp()
-                addStatement("var type = %T.get(%T::class.java)", IMMUTABLE_TYPE_CLASS_NAME, dtoType.baseType.className)
+                addStatement("var type = %T.get(%L)", IMMUTABLE_TYPE_CLASS_NAME, classLiteral(dtoType.baseType.className))
                 if (isDefaultPolymorphicInputBranch && discriminatorProp != null) {
                     beginControlFlow("type = when (this.%L)", discriminatorProp.name)
                     for (concreteType in knownConcreteTypes(dtoType.baseType)) {
                         val value = concreteType.discriminatorValue ?: continue
-                        addStatement("%T.get(%T::class.java).inheritanceInfo!!.discriminatorValue(%S) -> %T.get(%T::class.java)",
-                            IMMUTABLE_TYPE_CLASS_NAME, polymorphicRootType.className, value,
-                            IMMUTABLE_TYPE_CLASS_NAME, concreteType.className)
+                        addStatement("%T.get(%L).inheritanceInfo!!.discriminatorValue(%S) -> %T.get(%L)",
+                            IMMUTABLE_TYPE_CLASS_NAME, classLiteral(polymorphicRootType.className), value,
+                            IMMUTABLE_TYPE_CLASS_NAME, classLiteral(concreteType.className))
                     }
                     addStatement("else -> throw %T(%S)", IllegalArgumentException::class, "Unknown discriminator in polymorphic fold")
                     endControlFlow()
@@ -1657,10 +1745,10 @@ class DtoGenerator private constructor(
     ) {
         val value = dtoType.baseType.discriminatorValue ?: return
         beginControlFlow(
-            "if (this.%L != %T.get(%T::class.java).inheritanceInfo!!.discriminatorValue(%S))",
+            "if (this.%L != %T.get(%L).inheritanceInfo!!.discriminatorValue(%S))",
             discriminatorProp.name,
             IMMUTABLE_TYPE_CLASS_NAME,
-            polymorphicRootType.className,
+            classLiteral(polymorphicRootType.className),
             value
         )
         addStatement(
@@ -1756,11 +1844,29 @@ class DtoGenerator private constructor(
                     }
                 }
                 .returns(
-                    CLASS_CLASS_NAME.parameterizedBy(
+                    (if (ctx.isNativeTarget) {
+                        ClassName("org.babyfish.jimmer.compat", "PlatformClass")
+                    } else {
+                        CLASS_CLASS_NAME
+                    }).parameterizedBy(
                         dtoType.baseType.className
                     )
                 )
-                .addStatement("return %T::class.java", dtoType.baseType.className)
+                .apply {
+                    if (ctx.isNativeTarget) {
+                        addStatement(
+                            "return %L as %T",
+                            platformClassCode(dtoType.baseType.className),
+                            ClassName("org.babyfish.jimmer.compat", "PlatformClass")
+                                .parameterizedBy(dtoType.baseType.className)
+                        )
+                    } else {
+                        addStatement(
+                            "return %L",
+                            platformClassCode(dtoType.baseType.className)
+                        )
+                    }
+                }
                 .build()
         )
     }
@@ -1986,7 +2092,7 @@ class DtoGenerator private constructor(
                     if (prop.nextProp === null) {
                         add(
                             ",\nintArrayOf(%T.%L)",
-                            dtoType.baseType.draftClassName("$"),
+                            dtoType.baseType.draftClassName(producerName(ctx)),
                             prop.baseProp.slotName
                         )
                     } else {
@@ -1999,7 +2105,7 @@ class DtoGenerator private constructor(
                             }
                             add(
                                 "\n%T.%L",
-                                p.baseProp.declaringType.draftClassName("$"),
+                                p.baseProp.declaringType.draftClassName(producerName(ctx)),
                                 p.baseProp.slotName
                             )
                             p = p.nextProp
@@ -2015,18 +2121,18 @@ class DtoGenerator private constructor(
                             add(",\nnull")
                         } else {
                             add(
-                                ",\n%T.%L(%T::class.java, ",
+                                ",\n%T.%L(%L, ",
                                 DTO_PROP_ACCESSOR,
                                 if (tailBaseProp.isList) "idListGetter" else "idReferenceGetter",
-                                tailBaseProp.targetTypeName(overrideNullable = false)
+                                classLiteral(tailBaseProp.targetTypeName(overrideNullable = false))
                             )
                             addConverterLoading(prop, false)
                             add(")")
                             add(
-                                ",\n%T.%L(%T::class.java, ",
+                                ",\n%T.%L(%L, ",
                                 DTO_PROP_ACCESSOR,
                                 if (tailBaseProp.isList) "idListSetter" else "idReferenceSetter",
-                                tailBaseProp.targetTypeName(overrideNullable = false)
+                                classLiteral(tailBaseProp.targetTypeName(overrideNullable = false))
                             )
                             addConverterLoading(prop, false)
                             add(")")
@@ -2425,9 +2531,9 @@ class DtoGenerator private constructor(
             if (prop.toTailProp().getBaseProp()
                     .isAssociation(true)
             ) {
-                "getAssociatedIdConverter<Any, Any>($forList)"
+                "getAssociatedIdConverter<Any?, Any?>($forList)"
             } else {
-                "getConverter<Any, Any>()"
+                "getConverter<Any?, Any?>()"
             }
         )
     }
@@ -3009,7 +3115,8 @@ class DtoGenerator private constructor(
         internal fun annotationOf(
             anno: Anno,
             resolver: Resolver,
-            target: AnnotationSpec.UseSiteTarget? = null
+            target: AnnotationSpec.UseSiteTarget? = null,
+            native: Boolean = false
         ): AnnotationSpec =
             AnnotationSpec
                 .builder(ClassName.bestGuess(anno.qualifiedName))
@@ -3020,7 +3127,7 @@ class DtoGenerator private constructor(
                                 .builder()
                                 .apply {
                                     add("\n")
-                                    add(anno, resolver)
+                                    add(anno, resolver, native)
                                     add("\n")
                                 }
                                 .build()
@@ -3042,7 +3149,13 @@ class DtoGenerator private constructor(
                 .useSiteTarget(target)
                 .build()
 
-        private fun CodeBlock.Builder.add(value: Value, type: KSType, resolver: Resolver, vararg: Boolean = false) {
+        private fun CodeBlock.Builder.add(
+            value: Value,
+            type: KSType,
+            resolver: Resolver,
+            vararg: Boolean = false,
+            native: Boolean = false
+        ) {
             val elementType = annotationElementType(type, resolver) ?: if (vararg) type else null
             if (elementType != null) {
                 val elements = (value as? ArrayValue)?.elements ?: listOf(value)
@@ -3052,7 +3165,7 @@ class DtoGenerator private constructor(
                     if (index != 0) {
                         add(", \n")
                     }
-                    add(element, elementType, resolver)
+                    add(element, elementType, resolver, native = native)
                 }
                 unindent()
                 add("\n]")
@@ -3065,14 +3178,14 @@ class DtoGenerator private constructor(
                     add("%T(", ClassName.bestGuess(value.anno.qualifiedName))
                     if (value.anno.valueMap.isNotEmpty()) {
                         add("\n")
-                        add(value.anno, resolver)
+                        add(value.anno, resolver, native)
                         add("\n")
                     }
                     add(")")
                 }
 
                 is TypeRefValue -> value.typeRef.let {
-                    if (it.isNullable) {
+                    if (it.isNullable && !native) {
                         add(
                             "java.lang.%L::class",
                             when (it.typeName) {
@@ -3096,7 +3209,7 @@ class DtoGenerator private constructor(
             }
         }
 
-        private fun CodeBlock.Builder.add(anno: Anno, resolver: Resolver) {
+        private fun CodeBlock.Builder.add(anno: Anno, resolver: Resolver, native: Boolean = false) {
             val declaration = resolver.getClassDeclarationByName(anno.qualifiedName)
                 ?: throw DtoException("Cannot resolve annotation \"${anno.qualifiedName}\"")
             val constructor = declaration.primaryConstructor
@@ -3123,7 +3236,7 @@ class DtoGenerator private constructor(
                     ?: throw DtoException("Annotation \"${anno.qualifiedName}\" has no parameter \"$name\"")
                 add("%N = ", name)
                 try {
-                    add(value, parameter.type, resolver, parameter.vararg)
+                    add(value, parameter.type, resolver, parameter.vararg, native)
                 } catch (ex: DtoException) {
                     throw DtoException("Illegal argument \"$name\" of annotation \"${anno.qualifiedName}\": ${ex.message}", ex)
                 }

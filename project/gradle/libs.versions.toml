@@ -5,6 +5,7 @@ addzero-ddlgenerator-archived = "2026.07.15.2"
 addzero-lsi = "2026.09.25"
 addzero-tool-database-model = "2026.08.26"
 antlr = "4.13.0"
+asm = "9.9"
 buildconfig = "5.3.5"
 caffeine = "2.9.1"
 easyexcel = "4.0.3"
@@ -24,8 +25,9 @@ jspecify = "1.0.0"
 junit = "5.13.4"
 kafka = "0.10.0.0"
 kotlinpoet = "2.2.0"
-ksp = "2.1.20-2.0.0"
-kspTest = "0.7.1"
+kotlinxDatetime = "0.8.0"
+ksp = "2.3.15"
+kspTest = "0.14.0"
 lombok = "1.18.38"
 mapstruct = "1.5.3.Final"
 mysql = "8.0.29"
@@ -64,6 +66,8 @@ addzero-ddlgenerator-dialect-taos = { group = "site.addzero", name = "ddlgenerat
 addzero-tool-database-model = { group = "site.addzero", name = "tool-database-model", version.ref = "addzero-tool-database-model" }
 antlr = { group = "org.antlr", name = "antlr4", version.ref = "antlr" }
 antlrRuntime = { group = "org.antlr", name = "antlr4-runtime", version.ref = "antlr" }
+asm = { group = "org.ow2.asm", name = "asm", version.ref = "asm" }
+asm-tree = { group = "org.ow2.asm", name = "asm-tree", version.ref = "asm" }
 
 caffeine = { group = "com.github.ben-manes.caffeine", name = "caffeine", version.ref = "caffeine" }
 easyexcel = { group = "com.alibaba", name = "easyexcel", version.ref = "easyexcel" }
@@ -102,6 +106,7 @@ kafka-connect-api = { group = "org.apache.kafka", name = "connect-api", version.
 kotlin-reflect = { group = "org.jetbrains.kotlin", name = "kotlin-reflect" }
 kotlin-stdlib = { group = "org.jetbrains.kotlin", name = "kotlin-stdlib" }
 kotlin-test = { group = "org.jetbrains.kotlin", name = "kotlin-test" }
+kotlinx-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "kotlinxDatetime" }
 
 kotlinpoet = { group = "com.squareup", name = "kotlinpoet", version.ref = "kotlinpoet" }
 kotlinpoet-ksp = { group = "com.squareup", name = "kotlinpoet-ksp", version.ref = "kotlinpoet" }

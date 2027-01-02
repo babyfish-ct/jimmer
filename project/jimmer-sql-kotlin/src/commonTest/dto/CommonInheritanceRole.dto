@@ -1,0 +1,22 @@
+export org.babyfish.jimmer.sql.kt.common.model.inheritance.Role
+    -> package org.babyfish.jimmer.sql.kt.common.model.inheritance.dto
+
+import org.babyfish.jimmer.sql.kt.common.model.inheritance.NamedEntity
+
+fragment NamedEntityScalars for NamedEntity {
+    #allScalars
+}
+
+RoleWithMappedSuperclassFragmentView for Role {
+    id
+    #include(NamedEntityScalars)
+}
+
+RoleView {
+    id
+    name
+    deleted
+    createdTime
+    modifiedTime
+    permissionIds
+}

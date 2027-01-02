@@ -1,15 +1,13 @@
 package org.babyfish.jimmer.spring.repository.bytecode;
 
 import org.babyfish.jimmer.Specification;
-import org.babyfish.jimmer.impl.org.objectweb.asm.Type;
+import org.objectweb.asm.Type;
 import org.babyfish.jimmer.meta.ImmutableType;
 import org.babyfish.jimmer.spring.repository.parser.Context;
 import org.babyfish.jimmer.spring.repository.parser.QueryMethod;
-import org.babyfish.jimmer.spring.repository.support.KRepositoryImpl;
 import org.babyfish.jimmer.spring.repository.support.QueryExecutors;
 import org.babyfish.jimmer.sql.JSqlClient;
 import org.babyfish.jimmer.sql.fetcher.Fetcher;
-import org.babyfish.jimmer.sql.kt.KSqlClient;
 import org.babyfish.jimmer.sql.runtime.JSqlClientImplementor;
 import org.springframework.context.ApplicationContext;
 import org.springframework.data.domain.Pageable;
@@ -33,9 +31,9 @@ interface Constants {
 
     String METHOD_DESCRIPTOR = Type.getDescriptor(Method.class);
 
-    String K_SQL_CLIENT_INTERNAL_NAME = Type.getInternalName(KSqlClient.class);
+    String K_SQL_CLIENT_INTERNAL_NAME = "org/babyfish/jimmer/sql/kt/KSqlClient";
 
-    String K_SQL_CLIENT_DESCRIPTOR = Type.getDescriptor(KSqlClient.class);
+    String K_SQL_CLIENT_DESCRIPTOR = "Lorg/babyfish/jimmer/sql/kt/KSqlClient;";
 
     String J_SQL_CLIENT_DESCRIPTOR = Type.getDescriptor(JSqlClient.class);
 
@@ -43,7 +41,7 @@ interface Constants {
 
     String J_SQL_CLIENT_IMPLEMENTOR_DESCRIPTOR = Type.getDescriptor(JSqlClientImplementor.class);
 
-    String K_REPOSITORY_IMPL = Type.getInternalName(KRepositoryImpl.class);
+    String K_REPOSITORY_IMPL = "org/babyfish/jimmer/spring/repository/support/KRepositoryImpl";
 
     String QUERY_EXECUTORS_INTERNAL_NAME = Type.getInternalName(QueryExecutors.class);
 

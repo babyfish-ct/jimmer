@@ -1,0 +1,13 @@
+export org.babyfish.jimmer.sql.kt.model.classic.author.Author
+
+ReusableAuthorView {
+    id
+    firstName
+    lastName
+}
+
+input ReusableAuthorInput {
+    id
+    firstName
+    lastName
+}

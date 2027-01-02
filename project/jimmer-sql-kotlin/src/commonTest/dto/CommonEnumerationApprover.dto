@@ -1,0 +1,18 @@
+export org.babyfish.jimmer.sql.kt.common.model.enumeration.Approver
+    -> package org.babyfish.jimmer.sql.kt.common.model.enumeration.dto
+
+ApproverView {
+    #allScalars
+    gender as sex -> {
+        MALE: 100
+        FEMALE: 200
+    }
+}
+
+dynamic input DynamicApproverInput {
+    #allScalars
+    gender as sex -> {
+        MALE: 100
+        FEMALE: 200
+    }
+}

@@ -41,9 +41,28 @@ class DraftGenerator(
                     draftFileName
                 ).apply {
                     indent("    ")
+                    if (ctx.isNativeTarget) {
+                        addImport("org.babyfish.jimmer.runtime", "java")
+                    }
                     addAnnotation(suppressAllAnnotation())
                     for (classDeclaration in modelClassDeclarations) {
                         val type = ctx.typeOf(classDeclaration)
+                        if (ctx.isNativeTarget && !type.isMappedSuperclass) {
+                            // Kotlin/Native has no class-based registry bootstrap, so eagerly
+                            // initialize each generated producer to register its ImmutableType.
+                            addProperty(
+                                PropertySpec
+                                    .builder("__jimmerInit${type.simpleName}", type.draftClassName(producerName(ctx)), KModifier.PRIVATE)
+                                    .addAnnotation(ClassName("kotlin.native", "EagerInitialization"))
+                                    .addAnnotation(
+                                        AnnotationSpec.builder(ClassName("kotlin", "OptIn"))
+                                            .addMember("%T::class", ClassName("kotlin", "ExperimentalStdlibApi"))
+                                            .build()
+                                    )
+                                    .initializer("%T", type.draftClassName(producerName(ctx)))
+                                    .build()
+                            )
+                        }
                         addType(type)
                         if (!type.isMappedSuperclass) {
                             addNewByFun(type = type, withCreator = true, withBase = false, withBlock = true)
@@ -109,7 +128,7 @@ class DraftGenerator(
                     }
                     ProducerGenerator(ctx, type, this).generate()
                     if (!type.isMappedSuperclass) {
-                        BuilderGenerator(type, this, excludedUserTypePrefixes).generate()
+                        BuilderGenerator(ctx, type, this, excludedUserTypePrefixes).generate()
                     }
                 }
                 .build()
@@ -225,7 +244,7 @@ class DraftGenerator(
                 .returns(receiverTypeName)
                 .addStatement(
                     "add(%T.produce(${produceParams(withBase, withBlock)}) as %T)",
-                    type.draftClassName(PRODUCER),
+                    type.draftClassName(producerName(ctx)),
                     type.draftClassName
                 )
                 .addStatement("return this")
@@ -278,7 +297,7 @@ class DraftGenerator(
                 .returns(type.className)
                 .addStatement(
                     "return %T.produce(${produceParams(withBase, withBlock)})",
-                    type.draftClassName(PRODUCER)
+                    type.draftClassName(producerName(ctx))
                 )
                 .build()
         )
@@ -305,7 +324,15 @@ class DraftGenerator(
                     )
                 )
                 .returns(type.className)
-                .addCode("return %T.`$`.produce(this, resolveImmediately, block)", type.draftClassName)
+                .addCode(
+                    if (ctx.isNativeTarget) {
+                        "return %T.%L.produce(this, resolveImmediately, block)"
+                    } else {
+                        "return %T.`$`.produce(this, resolveImmediately, block)"
+                    },
+                    type.draftClassName,
+                    *if (ctx.isNativeTarget) arrayOf(producerName(ctx)) else emptyArray<Any>()
+                )
                 .build()
         )
     }

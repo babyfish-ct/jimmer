@@ -144,12 +144,16 @@ class FetcherDslGenerator(
                             .addMember("%S", "UNUSED_PARAMETER")
                             .build()
                     )
-                    .addAnnotation(
-                        AnnotationSpec
-                            .builder(ClassName("kotlin.jvm", "JvmName"))
-                            .addMember("%S", "forType_${typeBranch.qualifiedName.replace('.', '_')}")
-                            .build()
-                    )
+                    .apply {
+                        if (!ctx.isNativeTarget) {
+                            addAnnotation(
+                                AnnotationSpec
+                                    .builder(ClassName("kotlin.jvm", "JvmName"))
+                                    .addMember("%S", "forType_${typeBranch.qualifiedName.replace('.', '_')}")
+                                    .build()
+                            )
+                        }
+                    }
                     .addParameter(
                         "type",
                         K_CLASS_CLASS_NAME.parameterizedBy(typeBranch.className)
@@ -278,7 +282,7 @@ class FetcherDslGenerator(
                             }
                             add(
                                 ",\n%T.reference<%T>(fetchType)",
-                                JAVA_FIELD_CONFIG_UTILS_CLASS_NAME,
+                                fieldConfigUtilsClassName(ctx),
                                 prop.targetType!!.className
                             )
                             unindent()
@@ -403,7 +407,7 @@ class FetcherDslGenerator(
                                         add("childFetcher")
                                     }
                                     if (config) {
-                                        add(",\n%T.%L(cfgBlock)", JAVA_FIELD_CONFIG_UTILS_CLASS_NAME, cfgTranName)
+                                        add(",\n%T.%L(cfgBlock)", fieldConfigUtilsClassName(ctx), cfgTranName)
                                     }
                                     unindent()
                                     add("\n)\n")
@@ -441,7 +445,7 @@ class FetcherDslGenerator(
             .build()
         addFunction(
             FunSpec
-                .builder(prop.name + '*')
+                .builder(if (ctx.isNativeTarget) prop.name + "Recursive" else prop.name + '*')
                 .apply {
                     if (config) {
                         addParameter(cfgBlockParameter)
@@ -454,7 +458,7 @@ class FetcherDslGenerator(
                                 indent()
                                 add("%S,\n", prop.name)
                                 if (config) {
-                                    add("%T.%N(cfgBlock)\n", JAVA_FIELD_CONFIG_UTILS_CLASS_NAME, cfgTranName)
+                                    add("%T.%N(cfgBlock)\n", fieldConfigUtilsClassName(ctx), cfgTranName)
                                 } else {
                                     add("null\n")
                                 }

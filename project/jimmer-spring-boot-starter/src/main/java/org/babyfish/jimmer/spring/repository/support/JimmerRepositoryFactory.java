@@ -1,13 +1,10 @@
 package org.babyfish.jimmer.spring.repository.support;
 
 import org.babyfish.jimmer.spring.repository.JRepository;
-import org.babyfish.jimmer.spring.repository.KRepository;
 import org.babyfish.jimmer.spring.repository.bytecode.ClassCodeWriter;
 import org.babyfish.jimmer.spring.repository.bytecode.JavaClassCodeWriter;
 import org.babyfish.jimmer.spring.repository.bytecode.JavaClasses;
-import org.babyfish.jimmer.spring.repository.bytecode.KotlinClassCodeWriter;
 import org.babyfish.jimmer.sql.JSqlClient;
-import org.babyfish.jimmer.sql.kt.KSqlClient;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.data.repository.core.EntityInformation;
 import org.springframework.data.repository.core.RepositoryInformation;
@@ -18,6 +15,12 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.UndeclaredThrowableException;
 
 public class JimmerRepositoryFactory extends RepositoryFactorySupport {
+
+    private static final String K_REPOSITORY_CLASS_NAME =
+            "org.babyfish.jimmer.spring.repository.KRepository";
+
+    private static final String K_SQL_CLIENT_CLASS_NAME =
+            "org.babyfish.jimmer.sql.kt.KSqlClient";
 
     private final Object sqlClient;
 
@@ -36,7 +39,8 @@ public class JimmerRepositoryFactory extends RepositoryFactorySupport {
     protected Object getTargetRepository(RepositoryInformation metadata) {
         Class<?> repositoryInterface = metadata.getRepositoryInterface();
         boolean jRepository = JRepository.class.isAssignableFrom(repositoryInterface);
-        boolean kRepository = KRepository.class.isAssignableFrom(repositoryInterface);
+        Class<?> kRepositoryClass = optionalClass(K_REPOSITORY_CLASS_NAME, repositoryInterface.getClassLoader());
+        boolean kRepository = kRepositoryClass != null && kRepositoryClass.isAssignableFrom(repositoryInterface);
         if (jRepository && kRepository) {
             throw new IllegalStateException(
                     "Illegal repository interface \"" +
@@ -44,11 +48,14 @@ public class JimmerRepositoryFactory extends RepositoryFactorySupport {
                             "\", it can not extend both \"" +
                             JRepository.class.getName() +
                             "\" and \"" +
-                            KRepository.class.getName() +
+                            K_REPOSITORY_CLASS_NAME +
                             "\""
             );
         }
-        if (sqlClient instanceof JSqlClient) {
+        Class<?> kSqlClientClass = optionalClass(K_SQL_CLIENT_CLASS_NAME, repositoryInterface.getClassLoader());
+        boolean jSqlClient = sqlClient instanceof JSqlClient;
+        boolean kSqlClient = kSqlClientClass != null && kSqlClientClass.isInstance(sqlClient);
+        if (jSqlClient) {
             if (!jRepository) {
                 throw new IllegalStateException(
                         "The type of current sqlClient object is \"" +
@@ -60,15 +67,15 @@ public class JimmerRepositoryFactory extends RepositoryFactorySupport {
                                 "\""
                 );
             }
-        } else if (sqlClient instanceof KSqlClient) {
+        } else if (kSqlClient) {
             if (!kRepository) {
                 throw new IllegalStateException(
                         "The type of current sqlClient object is \"" +
-                                KSqlClient.class.getName() +
+                                K_SQL_CLIENT_CLASS_NAME +
                                 "\", but repository interface \"" +
                                 repositoryInterface.getName() +
                                 "\" does not extend  \"" +
-                                KRepository.class.getName() +
+                                K_REPOSITORY_CLASS_NAME +
                                 "\""
                 );
             }
@@ -79,7 +86,7 @@ public class JimmerRepositoryFactory extends RepositoryFactorySupport {
                             "\", it is neither \"" +
                             JRepository.class.getName() +
                             "\" nor \"" +
-                            KRepository.class.getName() +
+                            K_REPOSITORY_CLASS_NAME +
                             "\""
             );
         }
@@ -89,7 +96,7 @@ public class JimmerRepositoryFactory extends RepositoryFactorySupport {
                             repositoryInterface.getName() +
                             "\", It itself must not contain any generic parameters, " +
                             "because it must solidify the generic parameters for the super interface \"" +
-                            (jRepository ? JRepository.class : KRepository.class).getName() +
+                            (jRepository ? JRepository.class.getName() : K_REPOSITORY_CLASS_NAME) +
                             "\""
             );
         }
@@ -105,14 +112,26 @@ public class JimmerRepositoryFactory extends RepositoryFactorySupport {
             // Do nothing
         }
         if (clazz == null) {
-            ClassCodeWriter writer = jRepository ?
-                    new JavaClassCodeWriter(metadata) :
-                    new KotlinClassCodeWriter(metadata);
+            ClassCodeWriter writer;
+            if (jRepository) {
+                writer = new JavaClassCodeWriter(metadata);
+            } else {
+                try {
+                    writer = (ClassCodeWriter) Class.forName(
+                            "org.babyfish.jimmer.spring.repository.bytecode.KotlinClassCodeWriter",
+                            true,
+                            repositoryInterface.getClassLoader()
+                    ).getConstructor(RepositoryInformation.class).newInstance(metadata);
+                } catch (ReflectiveOperationException ex) {
+                    throw new AssertionError("Internal bug", ex);
+                }
+            }
             byte[] bytecode = writer.write();
             clazz = JavaClasses.define(bytecode, repositoryInterface);
         }
         try {
-            return clazz.getConstructor(jRepository ? JSqlClient.class : KSqlClient.class).newInstance(sqlClient);
+            Class<?> sqlClientClass = jRepository ? JSqlClient.class : kSqlClientClass;
+            return clazz.getConstructor(sqlClientClass).newInstance(sqlClient);
         } catch (InstantiationException | IllegalAccessException | NoSuchMethodException ex) {
             throw new AssertionError("Internal bug", ex);
         } catch (InvocationTargetException ex) {
@@ -131,5 +150,13 @@ public class JimmerRepositoryFactory extends RepositoryFactorySupport {
     @Override
     protected Class<?> getRepositoryBaseClass(RepositoryMetadata metadata) {
         return metadata.getRepositoryInterface();
+    }
+
+    private static Class<?> optionalClass(String className, ClassLoader classLoader) {
+        try {
+            return Class.forName(className, false, classLoader);
+        } catch (ClassNotFoundException ex) {
+            return null;
+        }
     }
 }

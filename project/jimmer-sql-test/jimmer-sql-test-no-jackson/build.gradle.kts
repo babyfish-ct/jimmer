@@ -5,7 +5,7 @@ plugins {
 }
 
 dependencies {
-    implementation(projects.jimmerSql)
+    implementation(projects.jimmerSqlKotlin)
     annotationProcessor(projects.jimmerApt) {
         exclude(module = "jimmer-json-jackson2")
     }

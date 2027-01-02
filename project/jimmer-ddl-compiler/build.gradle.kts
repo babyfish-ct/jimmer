@@ -22,7 +22,7 @@ dependencies {
     implementation(libs.addzero.tool.database.model)
     implementation(libs.ksp.symbolProcessing.api)
 
-    testImplementation(projects.jimmerCore)
+    testImplementation(projects.jimmerCoreKotlin)
     testImplementation(projects.jimmerKsp)
     testImplementation(projects.jimmerSqlKotlin)
     testImplementation(libs.dev.zacsweers.kctfork.ksp) {

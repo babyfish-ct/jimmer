@@ -57,12 +57,16 @@ class PropsGenerator(
                         for (prop in type.properties.values) {
                             addProp(type, prop, nonNullTable = true, outerJoin = false, isTableEx = false)
                             addProp(type, prop, nonNullTable = false, outerJoin = false, isTableEx = false)
-                            addProp(type, prop, nonNullTable = true, outerJoin = true, isTableEx = false)
-                            addProp(type, prop, nonNullTable = false, outerJoin = true, isTableEx = false)
+                            if (!ctx.isNativeTarget) {
+                                addProp(type, prop, nonNullTable = true, outerJoin = true, isTableEx = false)
+                                addProp(type, prop, nonNullTable = false, outerJoin = true, isTableEx = false)
+                            }
                             addProp(type, prop, nonNullTable = true, outerJoin = false, isTableEx = true)
                             addProp(type, prop, nonNullTable = false, outerJoin = false, isTableEx = true)
-                            addProp(type, prop, nonNullTable = true, outerJoin = true, isTableEx = true)
-                            addProp(type, prop, nonNullTable = false, outerJoin = true, isTableEx = true)
+                            if (!ctx.isNativeTarget) {
+                                addProp(type, prop, nonNullTable = true, outerJoin = true, isTableEx = true)
+                                addProp(type, prop, nonNullTable = false, outerJoin = true, isTableEx = true)
+                            }
                             addIdProp(type, prop, type.getIdPropName(prop.name), nonNullTable = true, isTableEx = false)
                             addIdProp(
                                 type,
@@ -452,13 +456,13 @@ class PropsGenerator(
             return
         }
         addTreatAsFun(type, receiverNullable = false, optional = false)
-        addTreatAsFun(type, receiverNullable = true, optional = false)
+        if (!ctx.isNativeTarget) addTreatAsFun(type, receiverNullable = true, optional = false)
         addTreatAsFun(type, receiverNullable = false, optional = true)
-        addTreatAsFun(type, receiverNullable = true, optional = true)
+        if (!ctx.isNativeTarget) addTreatAsFun(type, receiverNullable = true, optional = true)
         addReifiedTreatAsFun(type, receiverNullable = false, optional = false)
-        addReifiedTreatAsFun(type, receiverNullable = true, optional = false)
+        if (!ctx.isNativeTarget) addReifiedTreatAsFun(type, receiverNullable = true, optional = false)
         addReifiedTreatAsFun(type, receiverNullable = false, optional = true)
-        addReifiedTreatAsFun(type, receiverNullable = true, optional = true)
+        if (!ctx.isNativeTarget) addReifiedTreatAsFun(type, receiverNullable = true, optional = true)
         addInstanceOfFun(type)
         addReifiedInstanceOfFun(type)
         addExactTypeFun(type)
@@ -477,7 +481,9 @@ class PropsGenerator(
                 .addAnnotation(generatedAnnotation(type))
                 .addTypeVariable(typeVariable)
                 .receiver(
-                    (if (receiverNullable) {
+                    (if (ctx.isNativeTarget) {
+                        K_TABLE_EX_CLASS_NAME
+                    } else if (receiverNullable) {
                         K_NULLABLE_TABLE_EX_CLASS_NAME
                     } else {
                         K_NON_NULL_TABLE_EX_CLASS_NAME
@@ -513,7 +519,9 @@ class PropsGenerator(
                 .addModifiers(KModifier.INLINE)
                 .addTypeVariable(typeVariable)
                 .receiver(
-                    (if (receiverNullable) {
+                    (if (ctx.isNativeTarget) {
+                        K_TABLE_EX_CLASS_NAME
+                    } else if (receiverNullable) {
                         K_NULLABLE_TABLE_EX_CLASS_NAME
                     } else {
                         K_NON_NULL_TABLE_EX_CLASS_NAME
@@ -626,13 +634,17 @@ class PropsGenerator(
     }
 
     private fun TypeSpec.Builder.addPropMeta(type: ImmutableType, prop: ImmutableProp) {
+        val reference = prop.isReference && (
+            !ctx.isNativeTarget || (!prop.isEmbedded && !prop.isFormula && !prop.isTransient)
+        )
+        val referenceList = prop.isReferenceList && (!ctx.isNativeTarget || !prop.isEmbedded)
         addProperty(
             PropertySpec
                 .builder(
                     StringUtil.snake(prop.name, StringUtil.SnakeCase.UPPER),
                     when {
-                        prop.isReferenceList -> TYPED_PROP_REFERENCE_LIST_CLASS_NAME
-                        prop.isReference -> TYPED_PROP_REFERENCE_CLASS_NAME
+                        referenceList -> TYPED_PROP_REFERENCE_LIST_CLASS_NAME
+                        reference -> TYPED_PROP_REFERENCE_CLASS_NAME
                         prop.isScalarList -> TYPED_PROP_SCALAR_LIST_CLASS_NAME
                         else -> TYPED_PROP_SCALAR_CLASS_NAME
                     }.parameterizedBy(
@@ -641,17 +653,34 @@ class PropsGenerator(
                     )
                 )
                 .initializer(
-                    "%T.%L(%T::%N.%M())",
-                    TYPED_PROP_CLASS_NAME,
-                    when {
-                        prop.isReferenceList -> "referenceList"
-                        prop.isReference -> "reference"
-                        prop.isScalarList -> "scalarList"
-                        else -> "scalar"
-                    },
-                    type.className,
-                    prop.name,
-                    MemberName("org.babyfish.jimmer.kt", "toImmutableProp")
+                    if (ctx.isNativeTarget) {
+                        CodeBlock.of(
+                            "%T.%L(%T.type.getProp(%S))",
+                            TYPED_PROP_CLASS_NAME,
+                            when {
+                                referenceList -> "referenceList"
+                                reference -> "reference"
+                                prop.isScalarList -> "scalarList"
+                                else -> "scalar"
+                            },
+                            type.draftClassName(producerName(ctx)),
+                            prop.name
+                        )
+                    } else {
+                        CodeBlock.of(
+                            "%T.%L(%T::%N.%M())",
+                            TYPED_PROP_CLASS_NAME,
+                            when {
+                                referenceList -> "referenceList"
+                                reference -> "reference"
+                                prop.isScalarList -> "scalarList"
+                                else -> "scalar"
+                            },
+                            type.className,
+                            prop.name,
+                            MemberName("org.babyfish.jimmer.kt", "toImmutableProp")
+                        )
+                    }
                 )
                 .build()
         )

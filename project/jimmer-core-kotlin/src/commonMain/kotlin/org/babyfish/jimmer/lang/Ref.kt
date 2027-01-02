@@ -1,0 +1,22 @@
+package org.babyfish.jimmer.lang
+
+/**
+ * Similar to `java.util.Optional`, but different.
+ *
+ * The value inside the `Optional` is allowed to be null,
+ * but the `Optional` itself cannot be null in principle.
+ * Because of this, `Optional` itself being Null will cause Intellij to give a warning.
+ *
+ * Ref is slightly different,
+ * not only its internal value is allowed to be null,
+ * the Ref itself can also be null, to represent unknown data.
+ */
+expect class Ref<T> {
+    val value: T?
+
+    companion object {
+        fun <T> of(value: T?): Ref<T>
+
+        fun <T> empty(): Ref<T>
+    }
+}

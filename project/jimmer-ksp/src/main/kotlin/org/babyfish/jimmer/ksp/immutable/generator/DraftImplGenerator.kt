@@ -21,7 +21,7 @@ class DraftImplGenerator(
             TypeSpec
                 .classBuilder(DRAFT_IMPL)
                 .addAnnotation(generatedAnnotation(type))
-                .addSuperinterface(type.draftClassName(PRODUCER, IMPLEMENTOR))
+                .addSuperinterface(type.draftClassName(producerName(ctx), IMPLEMENTOR))
                 .addSuperinterface(type.draftClassName)
                 .addSuperinterface(DRAFT_SPI_CLASS_NAME)
                 .addModifiers(KModifier.INTERNAL)
@@ -76,12 +76,12 @@ class DraftImplGenerator(
             PropertySpec
                 .builder(
                     "__base",
-                    type.draftClassName(PRODUCER, IMPL).copy(nullable = true)
+                    type.draftClassName(producerName(ctx), IMPL).copy(nullable = true)
                 )
                 .addModifiers(KModifier.PRIVATE)
                 .initializer(
                     "base as %T?",
-                    type.draftClassName(PRODUCER, IMPL)
+                    type.draftClassName(producerName(ctx), IMPL)
                 )
                 .build()
         )
@@ -89,7 +89,7 @@ class DraftImplGenerator(
             PropertySpec
                 .builder(
                     "__modified",
-                    type.draftClassName(PRODUCER, IMPL).copy(nullable = true)
+                    type.draftClassName(producerName(ctx), IMPL).copy(nullable = true)
                 )
                 .addModifiers(KModifier.PRIVATE)
                 .mutable()
@@ -283,7 +283,7 @@ class DraftImplGenerator(
                                     addCode(
                                         "return %T(%T.type, %L)",
                                         MUTABLE_ID_VIEW_CLASS_NAME,
-                                        idViewBaseProp.targetType!!.draftClassName("$"),
+                                        idViewBaseProp.targetType!!.draftClassName(producerName(ctx)),
                                         idViewBaseProp.name
                                     )
                                 prop.isList || prop.isScalarList ->
@@ -317,7 +317,7 @@ class DraftImplGenerator(
                                             beginControlFlow("if (__resolved != null)")
                                             addStatement(
                                                 "throw %T(%S)",
-                                                IllegalStateException::class,
+                                                illegalStateExceptionClass(),
                                                 FROZEN_EXCEPTION_MESSAGE
                                             )
                                             endControlFlow()
@@ -346,7 +346,9 @@ class DraftImplGenerator(
                                                     )
                                                 }
                                             } else {
-                                                ValidationGenerator(prop, this).generate()
+                                                if (ctx.isJvmTarget) {
+                                                    ValidationGenerator(prop, this).generate()
+                                                }
                                                 addStatement("val __tmpModified = %L", MODIFIED)
                                                 if (prop.isList || prop.isScalarList) {
                                                     addStatement(
@@ -414,7 +416,7 @@ class DraftImplGenerator(
                                     addStatement(
                                         "%L = %T.produce()",
                                         prop.name,
-                                        prop.targetType!!.draftClassName(PRODUCER)
+                                        prop.targetType!!.draftClassName(producerName(ctx))
                                     )
                                 }
                                 endControlFlow()
@@ -473,7 +475,7 @@ class DraftImplGenerator(
                             beginControlFlow("if (__resolved != null)")
                             addStatement(
                                 "throw %T(%S)",
-                                IllegalStateException::class,
+                                illegalStateExceptionClass(),
                                 FROZEN_EXCEPTION_MESSAGE
                             )
                             endControlFlow()
@@ -587,6 +589,10 @@ class DraftImplGenerator(
         )
     }
 
+    private fun illegalStateExceptionClass(): ClassName =
+        if (ctx.isNativeTarget) ClassName("kotlin", "IllegalStateException")
+        else ClassName("java.lang", "IllegalStateException")
+
     private fun TypeSpec.Builder.addShowFun(argType: KClass<*>) {
         addFunction(
             FunSpec
@@ -601,7 +607,7 @@ class DraftImplGenerator(
                             beginControlFlow("if (__resolved != null)")
                             addStatement(
                                 "throw %T(%S)",
-                                IllegalStateException::class,
+                                illegalStateExceptionClass(),
                                 FROZEN_EXCEPTION_MESSAGE
                             )
                             endControlFlow()

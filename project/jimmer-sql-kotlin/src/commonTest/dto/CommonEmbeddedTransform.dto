@@ -1,0 +1,80 @@
+export org.babyfish.jimmer.sql.kt.common.model.embedded.Transform
+    -> package org.babyfish.jimmer.sql.kt.common.model.embedded.dto
+
+import org.babyfish.jimmer.sql.kt.common.model.embedded.dto.DynamicRectInput
+
+dynamic input ReusableTransformInput {
+    id
+    source -> DynamicRectInput
+}
+
+TransformView {
+    id
+    source {
+        leftTop {
+            x
+        }
+    }
+    target {
+        rightBottom {
+            y
+        }
+    }
+}
+
+TransformView2 {
+    id
+    source {
+        area
+        leftTop {
+            x
+        }
+    }
+    target {
+        area
+        rightBottom {
+            y
+        }
+    }
+}
+
+TransformFlatView {
+    id
+    flat(source) {
+        as(^ -> source) {
+            flat(leftTop) {
+                x as x1
+                y as y1
+            }
+            flat(rightBottom) {
+                x as x2
+                y as y2
+            }
+        }
+    }
+    flat(target) {
+        as(^ -> target) {
+            flat(leftTop) {
+                x as x1
+                y as y1
+            }
+            flat(rightBottom) {
+                x as x2
+                y as y2
+            }
+        }
+    }
+}
+
+specification TransformSpecification {
+    flat(source) {
+        flat(leftTop) {
+            ge(x)
+        }
+    }
+    flat(target) {
+        flat(rightBottom) {
+            le(x)
+        }
+    }
+}

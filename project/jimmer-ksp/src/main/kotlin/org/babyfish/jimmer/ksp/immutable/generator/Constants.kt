@@ -3,6 +3,7 @@ package org.babyfish.jimmer.ksp.immutable.generator
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.asClassName
 import org.babyfish.jimmer.*
+import org.babyfish.jimmer.ksp.Context
 import org.babyfish.jimmer.client.Description
 import org.babyfish.jimmer.impl.util.DtoPropAccessor
 import org.babyfish.jimmer.impl.validation.Validator
@@ -31,6 +32,8 @@ import kotlin.reflect.KClass
 
 internal const val DRAFT = "Draft"
 internal const val PRODUCER = "$"
+
+internal fun producerName(ctx: Context): String = if (ctx.isNativeTarget) "Producer" else PRODUCER
 internal const val IMPLEMENTOR = "Implementor"
 internal const val IMPL = "Impl"
 internal const val DRAFT_IMPL = "DraftImpl"
@@ -193,6 +196,12 @@ internal val JAVA_FIELD_CONFIG_UTILS_CLASS_NAME = ClassName(
     "org.babyfish.jimmer.sql.kt.fetcher.impl",
     "JavaFieldConfigUtils"
 )
+internal val NATIVE_FIELD_CONFIG_UTILS_CLASS_NAME = ClassName(
+    "org.babyfish.jimmer.sql.kt.fetcher.impl",
+    "NativeFieldConfigUtils"
+)
+internal fun fieldConfigUtilsClassName(ctx: Context): ClassName =
+    if (ctx.isNativeTarget) NATIVE_FIELD_CONFIG_UTILS_CLASS_NAME else JAVA_FIELD_CONFIG_UTILS_CLASS_NAME
 internal val K_FIELD_DSL = ClassName(
     "org.babyfish.jimmer.sql.kt.fetcher",
     "KFieldDsl"

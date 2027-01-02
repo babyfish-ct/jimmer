@@ -1,0 +1,35 @@
+export org.babyfish.jimmer.sql.kt.model.classic.book.Book
+
+import org.babyfish.jimmer.sql.kt.model.classic.author.dto.ReusableAuthorInput
+import org.babyfish.jimmer.sql.kt.model.classic.author.dto.ReusableAuthorView
+import org.babyfish.jimmer.sql.kt.model.classic.store.dto.ReusableBookStoreInput
+import org.babyfish.jimmer.sql.kt.model.classic.store.dto.ReusableBookStoreView
+
+BookWithReusableStoreView {
+    id
+    name
+    store as storeInfo -> ReusableBookStoreView
+}
+
+BookWithReusableAuthorsView {
+    id
+    name
+    authors -> ReusableAuthorView
+}
+
+input BookWithReusableAssociationsInput {
+    id
+    name
+    store -> ReusableBookStoreInput
+    authors -> ReusableAuthorInput
+}
+
+dynamic input DynamicBookWithReusableStoreInput {
+    store -> ReusableBookStoreInput
+}
+
+input BookInput {
+    #allScalars
+    id(store) as storeId
+    id(authors) as authorIds
+}

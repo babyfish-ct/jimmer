@@ -7,8 +7,7 @@ plugins {
 dependencies {
     implementation(projects.jimmerJsonJackson2)
     implementation(projects.jimmerJsonJackson3) { isTransitive = false }
-    api(projects.jimmerSql)
-    api(projects.jimmerSqlKotlin)
+    compileOnly(projects.jimmerSqlKotlin)
     api(projects.jimmerClient)
     api(libs.spring.boot.starter.jdbc)
     api(libs.spring.data.commons)
@@ -30,6 +29,7 @@ dependencies {
 
     kspTest(projects.jimmerKsp)
 
+    testImplementation(projects.jimmerSqlKotlin)
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.spring.boot.starter.validation)
     testImplementation(libs.spring.boot.starter.web)
